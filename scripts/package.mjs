@@ -1,0 +1,66 @@
+// Packs dist/ into release/ai-tab-unread-<version>.zip plus a SHA-256 file.
+// Run through `npm run package`, which builds first. Refuses anything that must
+// not ship. The same commit always gives the same bytes: entries are stored
+// uncompressed, sorted, with a fixed date.
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { crc32 } from 'node:zlib';
+
+const EXPECTED = ['content.js', 'icons/icon-128.png', 'icons/icon-16.png', 'icons/icon-32.png', 'icons/icon-48.png', 'manifest.json'];
+const names = readdirSync('dist', { recursive: true, withFileTypes: true })
+  .filter((e) => e.isFile())
+  .map((e) => `${e.parentPath}/${e.name}`.replaceAll('\\', '/').replace(/^dist\//, ''))
+  .sort();
+const text = (path) => readFileSync(path, 'utf8');
+const manifest = JSON.parse(text('dist/manifest.json'));
+const code = text('dist/content.js');
+
+const problems = [];
+if (names.join() !== EXPECTED.join()) problems.push(`unexpected file list: ${names.join(', ')}`);
+if (manifest.version !== JSON.parse(text('package.json')).version) problems.push('manifest and package.json versions differ');
+if (!/\([0-9a-f]{12}\)$/.test(manifest.version_name)) problems.push(`not built from a clean commit: ${manifest.version_name}`);
+if (/dev/i.test(manifest.name)) problems.push('development name');
+for (const key of ['permissions', 'host_permissions', 'optional_permissions', 'optional_host_permissions', 'background'])
+  if (key in manifest) problems.push(`manifest has ${key}`);
+const banned = /ai-tab-unread-dev|blockedDataImages|\bconsole\.|\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|document\.cookie|localStorage|chrome\.|\beval\(|new Function/;
+const hit = banned.exec(code);
+if (hit) problems.push(`content.js contains "${hit[0]}"`);
+if (problems.length) {
+  console.error(`Not packaged:\n- ${problems.join('\n- ')}`);
+  process.exit(1);
+}
+
+const locals = [];
+const central = [];
+let offset = 0;
+for (const name of names) {
+  const data = readFileSync(`dist/${name}`);
+  const fields = Buffer.alloc(26);
+  fields.writeUInt16LE(20, 0); // version needed
+  fields.writeUInt16LE(0x21, 8); // 1980-01-01
+  fields.writeUInt32LE(crc32(data), 10);
+  fields.writeUInt32LE(data.length, 14);
+  fields.writeUInt32LE(data.length, 18);
+  fields.writeUInt16LE(name.length, 22);
+  const tail = Buffer.alloc(14);
+  tail.writeUInt32LE(offset, 10);
+  locals.push(Buffer.from('PK\x03\x04', 'latin1'), fields, Buffer.from(name), data);
+  central.push(Buffer.from('PK\x01\x02\x14\x00', 'latin1'), fields, tail, Buffer.from(name));
+  offset += 30 + name.length + data.length;
+}
+const directory = Buffer.concat(central);
+const end = Buffer.alloc(22);
+end.write('PK\x05\x06', 'latin1');
+end.writeUInt16LE(names.length, 8);
+end.writeUInt16LE(names.length, 10);
+end.writeUInt32LE(directory.length, 12);
+end.writeUInt32LE(offset, 16);
+
+const file = `ai-tab-unread-${manifest.version}.zip`;
+const zip = Buffer.concat([...locals, directory, end]);
+const sum = `${createHash('sha256').update(zip).digest('hex')}  ${file}\n`;
+rmSync('release', { recursive: true, force: true });
+mkdirSync('release');
+writeFileSync(`release/${file}`, zip);
+writeFileSync(`release/${file}.sha256`, sum);
+console.log(`${manifest.version_name}\n${sum}`);

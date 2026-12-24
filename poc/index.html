@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>AI Tab Unread – local PoC</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232b5cff'/%3E%3Ctext x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='sans-serif'%3EAI%3C/text%3E%3C/svg%3E" />
+  <style>
+    body { font: 15px/1.5 system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; }
+    code { background: #f2f2f2; padding: 1px 4px; border-radius: 4px; }
+    #status { font-family: ui-monospace, monospace; background: #111; color: #eee; padding: 10px; border-radius: 6px; white-space: pre; }
+    button { font: inherit; padding: 6px 14px; }
+  </style>
+</head>
+<body>
+  <h1>AI Tab Unread – local PoC</h1>
+  <p>Synthetic page (no real AI service, no network). It mimics a chat UI with a
+    <code>Stop response</code> button while "working".</p>
+  <ol>
+    <li>Click <b>Start</b> (simulated run of <span id="secs">8</span> s).</li>
+    <li>Switch to another tab or another window.</li>
+    <li>Wait for it to finish; this tab's favicon should gain a red dot.</li>
+    <li>Return here: the dot disappears and the original icon is restored.</li>
+  </ol>
+  <p>Control: click Start and stay on this tab — no dot should appear.</p>
+  <div id="app">
+    <textarea id="composer" rows="2" cols="40" placeholder="(composer)"></textarea><br />
+    <span id="controls"><button id="start" aria-label="Send message">Start</button></span>
+  </div>
+  <h3>State</h3>
+  <div id="status">loading…</div>
+  <script src="poc.js"></script>
+</body>
+</html>

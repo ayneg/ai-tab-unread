@@ -1,0 +1,36 @@
+{
+  "name": "ai-tab-unread",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chrome extension: a dot on the tab icon shows when Claude or Cursor is working or finished while you were away.",
+  "license": "MIT",
+  "homepage": "https://github.com/ayneg/ai-tab-unread",
+  "repository": { "type": "git", "url": "git+https://github.com/ayneg/ai-tab-unread.git" },
+  "bugs": "https://github.com/ayneg/ai-tab-unread/issues",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "build": "node scripts/build.mjs",
+    "build:dev": "node scripts/build.mjs --dev",
+    "package": "npm run build && node scripts/package.mjs",
+    "e2e:local": "node scripts/e2e-local.mjs",
+    "e2e:dev": "node scripts/e2e-local.mjs --dev",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run build:dev"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/chrome": "0.3.10",
+    "@types/node": "22.20.8",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "happy-dom": "21.0.4",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.77.0",
+    "vitest": "5.1.2"
+  }
+}

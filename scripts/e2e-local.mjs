@@ -1,0 +1,321 @@
+// Runs the BUILT extension (dist/) in a real Chrome/Chromium with real tab
+// switching. The target URLs are answered by an artificial page through CDP
+// interception, so no request reaches claude.ai or cursor.com and no account is
+// used. This verifies the extension plumbing, NOT the live-site selectors.
+//
+//   npm run build && npm run e2e:local [-- claude-chat claude-code cursor-agents]
+//   npm run build:dev && npm run e2e:dev [-- ... render]
+//   CHROME_PATH=/path/to/chrome  browser binary (required unless a default exists)
+//   HEADFUL=1                    show the window
+//   PAUSE_MS=5000                hold while a badge is displayed (for screenshots)
+//   E2E_NO_SANDBOX=1             only for containers running as root
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+
+const chrome = [
+  process.env.CHROME_PATH,
+  '/opt/pw-browsers/chromium',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+].find((p) => p && existsSync(p));
+if (!chrome) throw new Error('No Chrome found; set CHROME_PATH');
+const dev = process.argv.includes('--dev');
+const dist = resolve(dev ? 'dist-dev' : 'dist');
+if (!existsSync(join(dist, 'manifest.json'))) throw new Error(`${dist} missing; build first`);
+
+// Artificial page. Tokens arrive every 50 ms, i.e. faster than the debounce.
+const PAGE = `<!DOCTYPE html><title>fixture</title><!--ICONS-->
+<main><div id="out"></div><div contenteditable="true"></div><span id="ctl"></span></main>
+<script>
+// Claude Code Web as recorded live on 2026-12-24: a stop-like button is always
+// there, aria-busy spans the whole run, data-is-streaming comes and goes.
+const code = location.pathname.startsWith('/code');
+if (code) document.querySelector('main').insertAdjacentHTML('beforeend', '<button aria-label="Stop">x</button><p id="busy" aria-busy="false"></p>');
+function runCode(ms) {
+  busy.setAttribute('aria-busy', 'true');
+  let n = 0;
+  const t = setInterval(() => {
+    out.dataset.isStreaming = String(Math.floor(n++ / 12) % 2 === 0);
+    out.appendChild(document.createElement('i'));
+  }, 50);
+  return new Promise((done) => setTimeout(() => {
+    clearInterval(t); out.dataset.isStreaming = 'false'; busy.setAttribute('aria-busy', 'false'); done();
+  }, ms));
+}
+// Cursor Web Agents as recorded live on 2026-12-24 (Japanese UI): something is
+// aria-busy even when idle; a short stop button exists only during a run.
+const cursor = location.hostname === 'cursor.com';
+if (cursor) document.querySelector('main').insertAdjacentHTML('beforeend', '<p aria-busy="true"></p>');
+function run(ms) {
+  if (code) return runCode(ms);
+  ctl.innerHTML = '<button aria-label="' + (cursor ? '実行を停止' : 'Stop response') + '">x</button>';
+  const t = setInterval(() => out.appendChild(document.createElement('i')), 50);
+  return new Promise((done) => setTimeout(() => { clearInterval(t); ctl.innerHTML = ''; done(); }, ms));
+}
+const iconHtml = () => [...document.querySelectorAll('link[rel~=icon]')].map((l) => l.outerHTML).join('');
+const initialIcons = iconHtml();
+async function shown() {
+  if (iconHtml() === initialIcons) return 'none';
+  const img = new Image();
+  img.src = document.querySelector('link[rel~=icon]').href;
+  await img.decode();
+  const c = document.createElement('canvas').getContext('2d');
+  c.drawImage(img, 0, 0);
+  const [r, g] = c.getImageData(24, 24, 1, 1).data;
+  return r > 200 && g < 100 ? 'unread' : g > 140 && r < 100 ? 'working' : 'other ' + [r, g];
+}
+// ?loading=MS: the page looks busy while it loads, like a real run.
+const loading = Number(new URLSearchParams(location.search).get('loading'));
+if (loading) run(loading);
+</script>`;
+const ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#2b5cff"/></svg>';
+const ICONS = {
+  default: '<link rel="icon" href="/icon.svg?v=1">',
+  svg: '<link rel="icon" type="image/svg+xml" sizes="any" href="/icon.svg?v=1">',
+  multi: '<link rel="icon" type="image/svg+xml" sizes="any" href="/icon.svg"><link rel="icon" type="image/png" sizes="48x48" href="/icon.svg?p">',
+  none: '',
+};
+
+const SERVICES = {
+  'claude-chat': 'https://claude.ai/chat/fixture',
+  'claude-code': 'https://claude.ai/code/fixture',
+  'cursor-agents': 'https://cursor.com/agents/fixture',
+};
+// `render` needs the dev hook.
+const all = [...Object.keys(SERVICES), ...(dev ? ['render'] : [])];
+const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const selected = all.filter((name) => only.length === 0 || only.includes(name));
+if (selected.length === 0) throw new Error(`Unknown part; use: ${all.join(', ')}`);
+/** The page must look idle this long before a run counts at once. */
+const SETTLE_MS = 2500;
+
+const profile = mkdtempSync(join(tmpdir(), 'ai-tab-unread-e2e-'));
+const args = [
+  '--remote-debugging-pipe',
+  '--enable-unsafe-extension-debugging',
+  `--user-data-dir=${profile}`,
+  '--no-first-run',
+  '--no-default-browser-check',
+  '--disable-background-networking',
+  // Dead proxy: even speculative preconnects must not leave this machine.
+  '--proxy-server=127.0.0.1:9',
+  '--window-size=1000,400',
+];
+if (!process.env.HEADFUL) args.push('--headless=new');
+if (process.env.E2E_NO_SANDBOX) args.push('--no-sandbox');
+const proc = spawn(chrome, [...args, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+const exited = new Promise((r) => proc.once('exit', r));
+
+/** Dev-hook reports, and every request the pages or the extension made. */
+const reports = [];
+const requested = new Set();
+let nextId = 0;
+const pending = new Map();
+let buf = '';
+proc.stdio[4].setEncoding('utf8').on('data', (chunk) => {
+  buf += chunk;
+  for (let i; (i = buf.indexOf('\0')) >= 0; buf = buf.slice(i + 1)) onMessage(JSON.parse(buf.slice(0, i)));
+});
+function send(method, params = {}, sessionId) {
+  const id = ++nextId;
+  proc.stdio[3].write(`${JSON.stringify({ id, method, params, sessionId })}\0`);
+  return new Promise((ok, fail) => pending.set(id, { ok, fail, method }));
+}
+function onMessage(m) {
+  if (m.id) {
+    const p = pending.get(m.id);
+    pending.delete(m.id);
+    if (m.error) p?.fail(new Error(`${p.method}: ${m.error.message}`));
+    else p?.ok(m.result);
+  } else if (m.method === 'Fetch.requestPaused') {
+    const { pathname, searchParams } = new URL(m.params.request.url);
+    requested.add(`${m.params.request.method} ${pathname}`);
+    const svg = pathname === '/icon.svg' || pathname === '/favicon.ico';
+    const headers = [{ name: 'content-type', value: svg ? 'image/svg+xml' : 'text/html; charset=utf-8' }];
+    if (searchParams.get('csp')) headers.push({ name: 'content-security-policy', value: "img-src 'self'" });
+    void send(
+      'Fetch.fulfillRequest',
+      {
+        requestId: m.params.requestId,
+        responseCode: 200,
+        responseHeaders: headers,
+        body: Buffer.from(
+          svg ? ICON : PAGE.replace('<!--ICONS-->', ICONS[searchParams.get('icon')] ?? ICONS.default),
+        ).toString('base64'),
+      },
+      m.sessionId,
+    ).catch(() => undefined);
+  } else if (m.method === 'Runtime.consoleAPICalled') {
+    const text = String(m.params.args[0]?.value ?? '');
+    if (text.startsWith('[ai-tab-unread] {')) reports.push(JSON.parse(text.slice(16)));
+  }
+}
+
+async function openTab(url, newWindow = false) {
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank', newWindow });
+  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+  const js = async (expression) => {
+    const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    return r.result.value;
+  };
+  if (url) {
+    await send('Runtime.enable', {}, sessionId);
+    await send('Fetch.enable', { patterns: [{ urlPattern: '*' }] }, sessionId);
+    await send('Page.navigate', { url }, sessionId);
+    await sleep(700);
+  }
+  return {
+    js,
+    activate: () => send('Target.activateTarget', { targetId }),
+    close: () => send('Target.closeTarget', { targetId }),
+    observed: () => js('document.visibilityState === "visible" && document.hasFocus()'),
+    reload: () => send('Page.reload', {}, sessionId),
+    shown: () => js('shown()'),
+    dev: async (command) => {
+      const n = reports.length;
+      await js(`new Image().src = 'data:,'; void document.dispatchEvent(new CustomEvent('ai-tab-unread-dev', { detail: '${command}' }))`);
+      if ((await until(() => reports.length > n, 3000)) === undefined) throw new Error('dev hook did not answer');
+      return reports.at(-1);
+    },
+  };
+}
+async function until(fn, ms) {
+  const t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    if (await fn()) return Math.round(performance.now() - t0);
+    await sleep(50);
+  }
+  return undefined;
+}
+
+const hold = () => sleep(Number(process.env.PAUSE_MS ?? 0));
+
+let failed = 0;
+function check(name, ok, note = '') {
+  if (!ok) failed++;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${note ? `  (${note})` : ''}`);
+}
+
+async function scenarios(service, url) {
+  const is = (tab, name, ms) => until(async () => (await tab.shown()) === name, ms);
+  let tab = await openTab(url);
+  await tab.activate();
+  check(`${service}: precondition, opened tab is observed`, (await until(tab.observed, 3000)) !== undefined);
+  await sleep(SETTLE_MS);
+
+  void tab.js('run(3000)');
+  check(`${service}: foreground run -> working (green)`, (await is(tab, 'working', 2500)) !== undefined);
+  await sleep(3500);
+  check(`${service}: completion while watching -> original icon`, (await tab.shown()) === 'none');
+
+  await tab.js('void run(2500)');
+  const other = await openTab();
+  await other.activate();
+  check(`${service}: precondition, tab is hidden`, (await tab.js('document.visibilityState')) === 'hidden');
+  const seen = [];
+  const ms = await until(async () => {
+    const now = await tab.shown();
+    if (seen.at(-1) !== now) seen.push(now);
+    return now === 'unread';
+  }, 10_000);
+  check(`${service}: completion in background -> unread (red)`, ms !== undefined, `${ms} ms after switching; run was 2500 ms`);
+  check(`${service}: no red before the end, green while working`, seen.slice(-2).join() === 'working,unread', seen.join(' > '));
+  await hold();
+  await tab.js('void run(2500)');
+  await sleep(1500);
+  check(`${service}: follow-up run keeps unread`, (await tab.shown()) === 'unread');
+  await tab.activate();
+  check(`${service}: viewing during that run -> working`, (await is(tab, 'working', 2500)) !== undefined);
+  check(`${service}: watched end -> all icon attributes restored`, (await is(tab, 'none', 5000)) !== undefined);
+
+  await tab.js('run(1500)');
+  await other.activate();
+  await sleep(2500);
+  check(`${service}: watched finish, left at once -> no unread`, (await tab.shown()) === 'none');
+
+  // SPA: another conversation in the same tab must not inherit the mark.
+  await tab.js('void run(1500)');
+  check(`${service}: unread again`, (await is(tab, 'unread', 10_000)) !== undefined);
+  await tab.js(`history.pushState(null, '', location.pathname + 'B'); void out.appendChild(document.createElement('i'))`);
+  check(`${service}: SPA switch drops the old mark`, (await is(tab, 'none', 4000)) !== undefined);
+
+  await sleep(SETTLE_MS + 1000);
+  await tab.js('void run(1500)');
+  await is(tab, 'unread', 10_000);
+  await tab.reload();
+  await sleep(3500);
+  check(`${service}: reload of an unread tab -> no mark`, (await tab.shown()) === 'none');
+  await tab.close();
+
+  tab = await openTab(`${url}?loading=1500`);
+  await other.activate();
+  const loading = new Set();
+  await until(async () => void loading.add(await tab.shown()), 4000);
+  check(`${service}: page busy while loading in background -> never marked`, [...loading].join() === 'none', [...loading].join());
+
+  await tab.activate();
+  await until(tab.observed, 3000);
+  await tab.js('void run(2500)');
+  const win2 = await openTab('', true);
+  await win2.activate();
+  if ((await tab.js('document.visibilityState')) === 'visible' && !(await tab.observed())) {
+    check(`${service}: other window focused -> unread`, (await is(tab, 'unread', 10_000)) !== undefined);
+  } else {
+    console.log(`SKIP  ${service}: other window focused  (this environment does not move window focus)`);
+  }
+  await win2.close();
+  await other.close();
+  await tab.close();
+}
+
+/** Favicon alone, forced through the dev hook, for several icon setups. */
+async function rendering() {
+  const setups = {
+    plain: '',
+    'svg type, sizes any': 'icon=svg',
+    'svg + png links': 'icon=multi',
+    'no icon link': 'icon=none',
+    'CSP without data:': 'csp=1',
+  };
+  for (const [name, query] of Object.entries(setups)) {
+    const tab = await openTab(`https://claude.ai/code/fixture?${query}`);
+    await tab.activate();
+    const before = await tab.js('iconHtml()');
+    const report = await tab.dev('unread');
+    const badged = report.icons.length > 0 && report.icons.every((i) => i.badged && i.type === 'image/png' && i.sizes === '32x32');
+    check(`render [${name}]: forced unread, every link is a 32x32 PNG`, badged && report.shown === 'unread');
+    const blocked = query === 'csp=1';
+    check(`render [${name}]: CSP block ${blocked ? 'reported' : 'absent'}`, report.blockedDataImages > 0 === blocked, `${report.blockedDataImages}`);
+    await hold();
+    check(`render [${name}]: forced working`, (await tab.dev('working')).shown === 'working');
+    await hold();
+    await tab.dev('clear');
+    check(`render [${name}]: cleared, icon markup identical`, (await tab.js('iconHtml()')) === before);
+    await tab.close();
+  }
+}
+
+try {
+  const { product } = await send('Browser.getVersion');
+  console.log(`${product} ${process.env.HEADFUL ? 'headful' : 'headless'}, artificial pages`);
+  await send('Extensions.loadUnpacked', { path: dist });
+  for (const name of selected) {
+    if (name === 'render') await rendering();
+    else await scenarios(name, SERVICES[name]);
+  }
+  const extra = [...requested].filter((q) => !/^GET \/((chat|code|agents)\/|icon\.svg$|favicon\.ico$)/.test(q));
+  check('requests: only the page and its own icon', extra.length === 0, extra.join(', '));
+} finally {
+  // Close cleanly, so no child process still writes to the profile.
+  await Promise.race([send('Browser.close').then(() => exited, () => undefined), sleep(5000)]);
+  proc.kill();
+  await exited;
+  rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
+}
+console.log(failed ? `${failed} check(s) FAILED` : 'All checks passed');
+process.exitCode = failed ? 1 : 0;

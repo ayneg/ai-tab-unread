@@ -1,0 +1,156 @@
+# AI Tab Unread
+
+**English** | [日本語](#日本語)
+
+A Chrome extension that puts a small dot on the tab icon of your AI tabs, so
+you can see which one is working and which one finished while you were looking
+elsewhere.
+
+![Browser tabs with a green dot and a red dot on their icons](store/screenshot-en.png)
+
+| Dot | Meaning |
+| --- | --- |
+| green | the AI is working |
+| red | it finished while you were **not** looking |
+| none | idle, already viewed, or state unknown |
+
+The red dot stays until you view the tab, even if another run starts. Then the
+site's original icon comes back.
+
+## Supported services
+
+| Service | Pages | Status |
+| --- | --- | --- |
+| Claude Code on the web | `claude.ai/code` | Main scenario checked on the live site |
+| Cursor Web Agents | `cursor.com/agents` | Main scenario checked on the live site, Japanese UI. English UI not checked yet |
+| Claude chat | rest of `claude.ai` | Experimental: not checked on the live site |
+
+"Main scenario" means: green while working, red after finishing in the
+background, gone when you return. Every check, with its date and Chrome
+version, is in the [live-site checklist](docs/E2E-CHECKLIST.md).
+
+The extension relies on markers in each site's page. If a site changes them,
+the dots can stop working until the extension is updated.
+
+## Install
+
+Requires Chrome 120 or later.
+
+1. Download `ai-tab-unread-<version>.zip` from the [Releases page](https://github.com/ayneg/ai-tab-unread/releases) and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Choose **Load unpacked** and select the unzipped folder.
+4. Reload any Claude or Cursor tabs that were already open.
+
+To check the download, compare its SHA-256 with the `.sha256` file next to it:
+`shasum -a 256 ai-tab-unread-*.zip`.
+
+## Good to know
+
+- "Red" means the extension saw a run end in this tab and you have not looked
+  since. It does not mean the task succeeded, and it is not the service's own
+  read state. If you press stop and leave before the page has stopped, that is
+  marked too.
+- If the page state is unclear, no dot is shown. A missed dot is preferred over
+  a wrong one. A run already in progress when the page opens and ending within
+  10 seconds is not marked.
+- State lives in the tab: reloading the tab clears it.
+- Chrome slows down tabs that have been hidden for more than 5 minutes, so the
+  red dot can come up to about a minute late there.
+
+## Privacy
+
+No data is collected, stored or sent. The extension requests no `permissions`
+and no `host_permissions`; it only runs on the pages listed above. It looks at
+interface markers such as a "Stop" button and does not read conversation text.
+Details: [PRIVACY.md](PRIVACY.md).
+
+## Development
+
+Node.js 22.13 or later.
+
+```sh
+npm ci --ignore-scripts
+npm run check       # typecheck, lint, tests, both builds
+npm run e2e:local   # release build in real Chrome on artificial pages, offline
+npm run build:dev   # dist-dev/: adds diagnostics for live checks
+npm run package     # release/: zip and SHA-256, from a clean commit only
+```
+
+```
+src/core/       state machine, favicon badge and restore, page observer
+src/adapters/   the markers used for each site
+src/entrypoints content script
+src/dev/        diagnostics, development build only
+poc/            standalone page to try the dot without any AI site
+tests/          unit tests on artificial pages
+scripts/        build, packaging, real-Chrome test, marker discovery
+```
+
+Adding a site needs a recording of its real page: see the
+[checklist](docs/E2E-CHECKLIST.md). Please do not post conversation text,
+account names or conversation URLs in issues.
+
+## License
+
+[MIT](LICENSE). Not affiliated with, endorsed by or sponsored by Anthropic or
+Anysphere. "Claude" and "Cursor" are trademarks of their respective owners.
+
+---
+
+## 日本語
+
+AI のタブのアイコンに小さな点を付ける Chrome 拡張機能です。どのタブが作業中で、
+どのタブが見ていない間に終わったのかが、タブの並びを見るだけでわかります。
+
+![タブのアイコンに緑の点と赤い点が付いた画面](store/screenshot-ja.png)
+
+| 点 | 意味 |
+| --- | --- |
+| 緑 | AI が作業中 |
+| 赤 | **見ていない間に**完了した |
+| なし | 待機中、確認済み、または状態が不明 |
+
+赤い点は、次の作業が始まっても、タブを見るまで残ります。タブを見ると元のアイコンに戻ります。
+
+### 対応サービス
+
+| サービス | 対象ページ | 状況 |
+| --- | --- | --- |
+| Claude Code（Web 版） | `claude.ai/code` | 主要な動作を実際の画面で確認済み |
+| Cursor Web Agents | `cursor.com/agents` | 主要な動作を実際の画面で確認済み（日本語表示）。英語表示は未確認 |
+| Claude チャット | 上記以外の `claude.ai` | 試験的。実際の画面では未確認 |
+
+「主要な動作」とは、作業中は緑、見ていない間に完了すると赤、タブに戻ると消える、の3つです。
+確認した日付と Chrome のバージョンは[チェックリスト（英語）](docs/E2E-CHECKLIST.md)にあります。
+
+判定には各サイトの画面上の目印を使っています。サイトの画面が変わると、更新するまで点が出なくなることがあります。
+
+### インストール
+
+Chrome 120 以降が必要です。
+
+1. [Releases ページ](https://github.com/ayneg/ai-tab-unread/releases)から `ai-tab-unread-<version>.zip` をダウンロードして展開します。
+2. `chrome://extensions` を開き、**デベロッパーモード**をオンにします。
+3. **パッケージ化されていない拡張機能を読み込む**を押し、展開したフォルダを選びます。
+4. すでに開いている Claude と Cursor のタブを再読み込みします。
+
+ダウンロードしたファイルは、`shasum -a 256 ai-tab-unread-*.zip` の結果を `.sha256` ファイルと比べて確認できます。
+
+### 知っておいてほしいこと
+
+- 赤は「このタブで作業が終わったのを拡張機能が検知し、まだ見ていない」という意味です。作業の成功や、
+  サービス側の既読状態を示すものではありません。停止を押し、画面が止まる前にタブを離れた場合も赤になります。
+- 状態がはっきりしないときは点を出しません。誤って出すより、出さないほうを優先しています。ページを開いた時点で
+  すでに作業中で、10秒以内に終わった場合は赤になりません。
+- 状態はタブの中だけにあり、再読み込みすると消えます。
+- 5分以上隠れているタブは Chrome が動作を抑えるため、赤い点が1分ほど遅れることがあります。
+
+### プライバシー
+
+データの収集、保存、送信はしません。`permissions` と `host_permissions` は要求せず、上の対象ページだけで
+動きます。「停止」ボタンなどの画面上の目印だけを調べ、会話の本文は読み取りません。
+詳細は [PRIVACY.md](PRIVACY.md) をご覧ください。
+
+### ライセンス
+
+[MIT](LICENSE)。Anthropic、Anysphere とは無関係の非公式ツールです。「Claude」「Cursor」は各社の商標です。
