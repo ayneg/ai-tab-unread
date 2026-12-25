@@ -1,6 +1,6 @@
 # Status
 
-Release candidate 1.0.0. Not published yet.
+1.0.0 was released on GitHub on 2026-12-25. It is not in the Chrome Web Store.
 
 ## Verified
 - Claude Code on the web and Cursor Web Agents: the main scenario passed on the live sites with the release build

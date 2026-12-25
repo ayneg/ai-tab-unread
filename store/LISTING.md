@@ -18,8 +18,8 @@ compare again before submitting:
 | Store icon | `public/icons/icon-128.png` |
 | Screenshots, 1280×800 | `store/screenshot-en.png`, `store/screenshot-ja.png` |
 | Small promo tile, 440×280 | `store/promo-440x280.png` |
-| Privacy policy URL | https://github.com/ayneg/ai-tab-unread/blob/main/PRIVACY.md (once public) |
-| Support URL | https://github.com/ayneg/ai-tab-unread/issues (once public) |
+| Privacy policy URL | https://github.com/ayneg/ai-tab-unread/blob/main/PRIVACY.md |
+| Support URL | https://github.com/ayneg/ai-tab-unread/issues |
 
 The short description comes from `public/manifest.json`. The screenshots show
 the real extension in real Chrome on demo pages with made-up titles.
@@ -105,13 +105,12 @@ the tab's memory only (see `PRIVACY.md`). Check the form's own definition of
 | Narrow single purpose, clearly described | Met: one function |
 | Narrowest permissions | Met: no permissions, three match patterns |
 | No remotely hosted code | Met: checked by `npm run package` |
-| Privacy fields, policy and behavior agree | Texts agree; policy needs a public URL |
-| Limited Use statement on a public page | In `PRIVACY.md`; needs a public URL |
+| Privacy fields, policy and behavior agree | Met: texts agree, policy is public |
+| Limited Use statement on a public page | Met: in `PRIVACY.md` |
 | Accurate listing, no misleading claims or keyword spam | Unchecked services are labelled |
 | No infringement or impersonation | Own icon; other names used only to say where it works |
 | Icon 128 px PNG with 96 px artwork; screenshot 1280×800 | Met |
 
 ## Needs the owner before submission
 - Developer account: registration, fee, two-step verification, contact address.
-- Public privacy policy URL.
 - Approval to submit.
