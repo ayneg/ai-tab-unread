@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
   "name": "AI Tab Unread",
-  "version": "1.0.0",
-  "description": "Puts a dot on the tab icon when Claude or Cursor is working (green) or finished while you were away (red). Local only.",
+  "version": "1.0.1",
+  "default_locale": "en",
+  "description": "__MSG_description__",
   "minimum_chrome_version": "120",
   "icons": {
     "16": "icons/icon-16.png",

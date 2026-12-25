@@ -59,7 +59,7 @@ To check the download, compare its SHA-256 with the `.sha256` file next to it:
 
 ## Privacy
 
-No data is collected, stored or sent. The extension requests no `permissions`
+Nothing is sent or stored. The extension requests no `permissions`
 and no `host_permissions`; it only runs on the pages listed above. It looks at
 interface markers such as a "Stop" button and does not read conversation text.
 Details: [PRIVACY.md](PRIVACY.md).
@@ -147,7 +147,7 @@ Chrome 120 以降が必要です。
 
 ### プライバシー
 
-データの収集、保存、送信はしません。`permissions` と `host_permissions` は要求せず、上の対象ページだけで
+データの送信と保存はしません。`permissions` と `host_permissions` は要求せず、上の対象ページだけで
 動きます。「停止」ボタンなどの画面上の目印だけを調べ、会話の本文は読み取りません。
 詳細は [PRIVACY.md](PRIVACY.md) をご覧ください。
 

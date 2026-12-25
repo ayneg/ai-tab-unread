@@ -21,7 +21,8 @@ compare again before submitting:
 | Privacy policy URL | https://github.com/ayneg/ai-tab-unread/blob/main/PRIVACY.md |
 | Support URL | https://github.com/ayneg/ai-tab-unread/issues |
 
-The short description comes from `public/manifest.json`. The screenshots show
+The short description comes from `public/_locales/`, which also makes the
+Japanese listing available. The screenshots show
 the real extension in real Chrome on demo pages with made-up titles.
 
 ### Description (English)
@@ -40,9 +41,9 @@ the real extension in real Chrome on demo pages with made-up titles.
 > Works with Claude Code on the web and Cursor Web Agents. Claude chat is
 > experimental.
 >
-> Private by design: no account, no data collection, nothing sent or stored. The
-> extension checks interface markers such as a "Stop" button and does not read
-> your conversations.
+> Private by design: no account, and nothing is sent or stored. To tell whether
+> the AI is working, the extension checks page markers such as a "Stop" button,
+> in the tab's memory only. It does not read your conversations.
 >
 > If a site changes its page, the dots may stop working until an update.
 >
@@ -64,8 +65,8 @@ the real extension in real Chrome on demo pages with made-up titles.
 >
 > Claude Code（Web 版）と Cursor Web Agents で使えます。Claude チャットは試験的な対応です。
 >
-> 登録は不要です。データの収集、送信、保存はしません。「停止」ボタンなどの画面上の目印だけを調べ、
-> 会話の内容は読み取りません。
+> 登録は不要で、データの送信と保存はしません。AI が作業中かどうかを判定するため、「停止」ボタンなどの
+> 画面上の目印を、タブのメモリ上でだけ調べます。会話の内容は読み取りません。
 >
 > サイトの画面が変わると、更新するまで点が出なくなることがあります。
 >
@@ -85,10 +86,23 @@ the real extension in real Chrome on demo pages with made-up titles.
 
 **Remote code:** No. All code is in the package.
 
-**Data usage:** no category is collected. Basis: nothing leaves the page and
-nothing is stored. The markers, button labels and page address are examined in
-the tab's memory only (see `PRIVACY.md`). Check the form's own definition of
-"collect" before ticking the boxes and the three certifications.
+**Data usage.** The [User Data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq)
+requires disclosure even when data is processed only on the device. Read each
+definition in the form, then:
+
+| Category | Answer | Reason |
+| --- | --- | --- |
+| Website content | Yes | button labels and page attributes are examined in memory |
+| Web history | No, unless the form's definition covers the current address | the address of the open page is used in memory; no list of visited pages is made |
+| All others | No | not examined |
+
+Certify the three statements (no sale, no unrelated use, no credit use): all
+are true, because nothing leaves the tab.
+
+**Open point.** The policy also asks for disclosure and consent inside the
+product when user data is handled. The extension has no interface for that; it
+relies on this disclosure and on Chrome's own install prompt, which names the
+sites. If the review objects, a consent page has to be added.
 
 ## Notes for the reviewer
 
@@ -107,10 +121,12 @@ the tab's memory only (see `PRIVACY.md`). Check the form's own definition of
 | No remotely hosted code | Met: checked by `npm run package` |
 | Privacy fields, policy and behavior agree | Met: texts agree, policy is public |
 | Limited Use statement on a public page | Met: in `PRIVACY.md` |
+| Disclosure of data handled on the device | Drafted above; one open point |
 | Accurate listing, no misleading claims or keyword spam | Unchecked services are labelled |
 | No infringement or impersonation | Own icon; other names used only to say where it works |
 | Icon 128 px PNG with 96 px artwork; screenshot 1280×800 | Met |
 
 ## Needs the owner before submission
-- Developer account: registration, fee, two-step verification, contact address.
+- Developer account: registration, fee, two-step verification, verified contact
+  address, publisher name, trader or non-trader declaration.
 - Approval to submit.

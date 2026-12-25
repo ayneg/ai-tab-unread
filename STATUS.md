@@ -1,6 +1,7 @@
 # Status
 
-1.0.0 was released on GitHub on 2026-12-25. It is not in the Chrome Web Store.
+1.0.0 was released on GitHub on 2026-12-25. 1.0.1 adds a Japanese description for the Chrome Web Store; the
+extension code is the same. It is not in the store yet.
 
 ## Verified
 - Claude Code on the web and Cursor Web Agents: the main scenario passed on the live sites with the release build

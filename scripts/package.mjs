@@ -6,7 +6,16 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { crc32 } from 'node:zlib';
 
-const EXPECTED = ['content.js', 'icons/icon-128.png', 'icons/icon-16.png', 'icons/icon-32.png', 'icons/icon-48.png', 'manifest.json'];
+const EXPECTED = [
+  '_locales/en/messages.json',
+  '_locales/ja/messages.json',
+  'content.js',
+  'icons/icon-128.png',
+  'icons/icon-16.png',
+  'icons/icon-32.png',
+  'icons/icon-48.png',
+  'manifest.json',
+];
 const names = readdirSync('dist', { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile())
   .map((e) => `${e.parentPath}/${e.name}`.replaceAll('\\', '/').replace(/^dist\//, ''))
