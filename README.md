@@ -39,7 +39,8 @@ Requires Chrome 120 or later.
 1. Download `ai-tab-unread-<version>.zip` from the [Releases page](https://github.com/ayneg/ai-tab-unread/releases) and unzip it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Choose **Load unpacked** and select the unzipped folder.
-4. Reload any Claude or Cursor tabs that were already open.
+4. Read the page that opens and choose **Agree and turn on**. The extension does nothing before that.
+5. Reload any Claude or Cursor tabs that were already open.
 
 To check the download, compare its SHA-256 with the `.sha256` file next to it:
 `shasum -a 256 ai-tab-unread-*.zip`.
@@ -59,9 +60,11 @@ To check the download, compare its SHA-256 with the `.sha256` file next to it:
 
 ## Privacy
 
-Nothing is sent or stored. The extension requests no `permissions`
-and no `host_permissions`; it only runs on the pages listed above. It looks at
-interface markers such as a "Stop" button and does not read conversation text.
+Nothing is sent. The extension looks at a page only after you have agreed, and
+you can withdraw from the toolbar icon. Your choice is the only thing stored;
+that is what the `storage` permission is for. It only runs on the pages listed
+above, looks at interface markers such as a "Stop" button and does not read
+conversation text.
 Details: [PRIVACY.md](PRIVACY.md).
 
 ## Development
@@ -79,7 +82,8 @@ npm run package     # release/: zip and SHA-256, from a clean commit only
 ```
 src/core/       state machine, favicon badge and restore, page observer
 src/adapters/   the markers used for each site
-src/entrypoints content script
+src/consent/    consent page and the gate in front of the detection
+src/entrypoints content script, consent page, opening it after installation
 src/dev/        diagnostics, development build only
 poc/            standalone page to try the dot without any AI site
 tests/          unit tests on artificial pages
@@ -132,7 +136,8 @@ Chrome 120 以降が必要です。
 1. [Releases ページ](https://github.com/ayneg/ai-tab-unread/releases)から `ai-tab-unread-<version>.zip` をダウンロードして展開します。
 2. `chrome://extensions` を開き、**デベロッパーモード**をオンにします。
 3. **パッケージ化されていない拡張機能を読み込む**を押し、展開したフォルダを選びます。
-4. すでに開いている Claude と Cursor のタブを再読み込みします。
+4. 開いた画面を読み、**同意してオンにする**を押します。それまで拡張機能は何もしません。
+5. すでに開いている Claude と Cursor のタブを再読み込みします。
 
 ダウンロードしたファイルは、`shasum -a 256 ai-tab-unread-*.zip` の結果を `.sha256` ファイルと比べて確認できます。
 
@@ -147,8 +152,9 @@ Chrome 120 以降が必要です。
 
 ### プライバシー
 
-データの送信と保存はしません。`permissions` と `host_permissions` は要求せず、上の対象ページだけで
-動きます。「停止」ボタンなどの画面上の目印だけを調べ、会話の本文は読み取りません。
+データは送信しません。ページを調べるのは同意した後だけで、同意はツールバーのアイコンから取り消せます。
+保存するのはこの選択だけで、`storage` 権限はそのために使います。上の対象ページだけで動き、「停止」ボタンなどの
+画面上の目印を調べます。会話の本文は読み取りません。
 詳細は [PRIVACY.md](PRIVACY.md) をご覧ください。
 
 ### ライセンス

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>AI Tab Unread</title>
+    <link rel="icon" href="icons/icon-32.png" />
+    <style>
+      :root { color-scheme: light dark; font: 15px/1.6 system-ui, sans-serif; }
+      body { box-sizing: border-box; width: 420px; max-width: 100%; margin: 0 auto; padding: 20px; }
+      header { display: flex; align-items: center; gap: 10px; }
+      h1 { font-size: 18px; margin: 0; }
+      ul { padding-left: 20px; }
+      li { margin: 6px 0; }
+      #status { font-weight: 600; }
+      .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+      button { font: inherit; padding: 8px 14px; border: 1px solid #4458c7; border-radius: 8px; background: #4458c7; color: #fff; cursor: pointer; }
+      button:focus-visible { outline: 3px solid #e5484d; outline-offset: 2px; }
+      [hidden] { display: none; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="icons/icon-48.png" width="32" height="32" alt="" />
+      <h1 data-text="consentTitle"></h1>
+    </header>
+    <p data-text="consentIntro"></p>
+    <ul>
+      <li data-text="consentContent"></li>
+      <li data-text="consentAddress"></li>
+      <li data-text="consentIcon"></li>
+    </ul>
+    <p data-text="consentUse"></p>
+    <p id="status" role="status"></p>
+    <div class="actions">
+      <button id="agree" type="button" data-text="agree" hidden></button>
+      <button id="decline" type="button" data-text="decline" hidden></button>
+      <button id="withdraw" type="button" data-text="withdraw" hidden></button>
+    </div>
+    <p id="reload" data-text="reloadTabs" hidden></p>
+    <p><a href="https://github.com/ayneg/ai-tab-unread/blob/main/PRIVACY.md" target="_blank" rel="noreferrer" data-text="privacyPolicy"></a></p>
+    <script src="consent.js"></script>
+  </body>
+</html>

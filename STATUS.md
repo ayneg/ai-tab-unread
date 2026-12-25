@@ -1,7 +1,8 @@
 # Status
 
-1.0.0 was released on GitHub on 2026-12-25. 1.0.1 adds a Japanese description for the Chrome Web Store; the
-extension code is the same. It is not in the store yet.
+1.0.0 was released on GitHub on 2026-12-25. 1.0.1 added a Japanese description for the Chrome Web Store; its
+extension code is the same. 1.0.2 is a candidate: it adds the consent page the store policy asks for. Nothing is in the
+store yet.
 
 ## Verified
 - Claude Code on the web and Cursor Web Agents: the main scenario passed on the live sites with the release build
@@ -9,14 +10,17 @@ extension code is the same. It is not in the store yet.
 - Typecheck, lint, unit tests, and the built extension in real Chrome on artificial pages.
 
 ## Not verified yet
+- 1.0.2 on the live sites. The detection and icon code is unchanged since `5daa535`; the start-up code is new.
 - Approval prompts, long multi-step runs, tabs hidden for over 5 minutes.
 - Reload, SPA navigation and unrelated pages on the live sites (tested on artificial pages).
 - Cursor in English; Claude chat.
 
 ## Design decisions
-- **No storage.** A reload or a discarded tab is restored when the user opens it, which counts as viewing. Keeping
-  state in memory avoids a permission and any stored identifiers.
-- **No background worker.** `document.visibilityState` and `document.hasFocus()` in the page are enough, so the
+- **Consent before anything else.** The detection is started by the stored agreement and stopped by its withdrawal, in
+  every open tab. An unreadable choice counts as no. See [store/LISTING.md](store/LISTING.md) for the policy basis.
+- **Only the choice is stored.** A reload or a discarded tab is restored when the user opens it, which counts as viewing. Keeping
+  state in memory avoids stored identifiers.
+- **The background worker only opens the consent page** after installation. `document.visibilityState` and `document.hasFocus()` in the page are enough, so the
   `tabs` permission is not needed.
 - **Unread wins over working.** Red stays until the tab is viewed or the conversation in it changes.
 - **Guard against page loading.** A loading page can look busy. A run counts only if the page was idle for 2 s before

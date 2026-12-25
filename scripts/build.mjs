@@ -1,4 +1,4 @@
-// Bundles the content script and the local PoC page script. No network.
+// Bundles the extension's scripts and the local PoC page script. No network.
 //   node scripts/build.mjs         -> dist/      (release)
 //   node scripts/build.mjs --dev   -> dist-dev/  (adds src/dev diagnostics)
 // The commit is shown on chrome://extensions as part of the version. Set
@@ -27,8 +27,8 @@ rmSync(outdir, { recursive: true, force: true });
 mkdirSync(outdir, { recursive: true });
 await build({
   ...common,
-  entryPoints: ['src/entrypoints/content.ts'],
-  outfile: `${outdir}/content.js`,
+  entryPoints: ['content', 'background', 'consent'].map((name) => `src/entrypoints/${name}.ts`),
+  outdir,
   define: { __DEV__: String(dev), __BUILD__: JSON.stringify(label) },
   minifySyntax: true, // drops the dev-only branch from the release build
 });

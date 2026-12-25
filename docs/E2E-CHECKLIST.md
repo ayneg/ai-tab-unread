@@ -60,6 +60,13 @@ page text, ids or full labels. `copy(aiTabUnreadReport())` copies the record;
 - [ ] Update `src/adapters/sites.ts` and fixtures; mark the selector verified
       with date.
 
+## Consent (1.0.2 and later)
+- [ ] Installation opens the consent page in Chrome's language; both choices are offered.
+- [ ] Before agreeing, and after declining: a run shows no dot.
+- [ ] Agree → green, red, gone, in a tab opened or reloaded after installation.
+- [ ] Withdraw from the toolbar icon with a dot showing → original icon at once, and no dot for the next run.
+- [ ] Restart Chrome → the choice is kept and the page does not open again.
+
 ## 1. Core scenarios (each of: Claude chat, Claude Code Web, Cursor Web Agents)
 - [ ] While a run is in progress, viewed or not → green dot; no green when idle.
 - [ ] Unread tab with a follow-up run → stays red until viewed, then green.

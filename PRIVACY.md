@@ -4,7 +4,8 @@ Last updated / 最終更新: 2026-12-25
 
 **English** | [日本語](#日本語)
 
-AI Tab Unread does not send, store, sell or share any data. To do its job it
+This policy describes version 1.0.2 and later. AI Tab Unread does not send, sell
+or share any data, and stores only your consent choice. To do its job it
 examines a small amount of page information in the tab's memory, described
 below. It runs only inside tabs on `https://claude.ai/*`,
 `https://cursor.com/agents*` and `https://www.cursor.com/agents*`.
@@ -13,19 +14,25 @@ below. It runs only inside tabs on `https://claude.ai/*`,
   The only thing the extension loads is the page's own tab icon, to draw the
   dot on it. The browser may take it from its cache or request it again from
   the address the page gives.
-- **Nothing is stored.** No extension storage, cookies or local storage. The
-  state is kept in the tab's memory and is lost on reload.
-- **What it looks at, and why.** To tell whether the AI is working, it checks
-  interface markers only: whether a "Stop" button exists, attributes such as
-  `aria-busy` and `data-is-streaming`, and whether a message box is present. To find a "Stop" button it compares the accessibility labels
-  of the page's buttons with a fixed pattern, in memory. A site may put a
-  conversation title into such a label; labels are not kept, copied or sent.
-  The page address is used in memory to tell conversations apart.
+- **Your consent comes first.** After installation a page explains what is
+  examined. Until you agree, the extension does not look at any page. You can
+  withdraw at any time from the toolbar icon: it stops at once in every open tab
+  and puts the original icons back.
+- **Only your choice is stored.** Whether you agreed or declined is kept in the
+  extension's local storage in this browser and is deleted when you remove the
+  extension. Everything else is only in the tab's memory and is lost on reload.
+- **What it looks at, and why.** To tell whether the AI is working: whether a
+  "Stop" button exists, attributes such as `aria-busy` and `data-is-streaming`,
+  and whether a message box is present. To find a "Stop" button it compares the
+  accessibility labels of the page's buttons with a fixed pattern, in memory. A
+  site may put a conversation title into such a label; labels are not kept,
+  copied or sent. The page address is used in memory to choose the markers for
+  the site and to tell conversations apart.
 - **What it does not read.** Conversation text, account details, cookies or
   tokens.
 - **What it changes.** Only the page's tab icon, which is restored when the dot
   goes away.
-- **Permissions.** None beyond running on the pages above.
+- **Permissions.** Running on the pages above, and `storage` for your choice.
 
 The extension's use of any information it examines complies with the
 [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/policies),
@@ -41,22 +48,26 @@ account details.
 
 ## 日本語
 
-AI Tab Unread は、データの送信、保存、販売、共有をしません。点を表示するために、以下に示すわずかな画面情報を
-タブのメモリ上で調べます。動作するのは
+この内容はバージョン 1.0.2 以降のものです。AI Tab Unread は、データの送信、販売、共有をしません。保存するのは
+同意の選択だけです。点を表示するために、以下に示すわずかな画面情報をタブのメモリ上で調べます。動作するのは
 `https://claude.ai/*`、`https://cursor.com/agents*`、`https://www.cursor.com/agents*` のタブの中だけです。
 
 - **送信しません。** サーバー、解析、テレメトリ、リモートコードはありません。読み込むのは、点を描くための
   ページ自身のタブアイコンだけです。ブラウザがキャッシュを使う場合と、ページが指定する場所から
   再取得する場合があります。
-- **保存しません。** 拡張機能のストレージ、Cookie、ローカルストレージは使いません。状態はタブのメモリの中だけに
-  あり、再読み込みで消えます。
-- **調べるものと目的。** AI が作業中かどうかを判定するため、画面上の目印だけを調べます。「停止」ボタンの有無、`aria-busy` や `data-is-streaming` などの属性、
-  入力欄の有無を調べます。「停止」ボタンを探すため、ボタンの読み上げ用ラベルをメモリ上で固定の
-  パターンと比べます。サイトによってはラベルに会話のタイトルが含まれることがありますが、保持、複製、送信は
-  しません。ページのアドレスは、会話を区別するためにメモリ上でだけ使います。
+- **先に同意を確認します。** インストール後に、調べる情報を説明する画面が開きます。同意するまで、ページは一切
+  調べません。同意はツールバーのアイコンからいつでも取り消せます。取り消すと、開いているすべてのタブで
+  すぐに停止し、元のアイコンに戻ります。
+- **保存するのは選択だけです。** 同意したかどうかを、このブラウザの拡張機能用ストレージに保存します。拡張機能を
+  削除すると消えます。それ以外の状態はタブのメモリの中だけにあり、再読み込みで消えます。
+- **調べるものと目的。** AI が作業中かどうかを判定するため、「停止」ボタンの有無、`aria-busy` や
+  `data-is-streaming` などの属性、入力欄の有無を調べます。「停止」ボタンを探すため、ボタンの読み上げ用ラベルを
+  メモリ上で固定のパターンと比べます。サイトによってはラベルに会話のタイトルが含まれることがありますが、
+  保持、複製、送信はしません。ページのアドレスは、サイトに合う目印を選び、会話を区別するために、
+  メモリ上でだけ使います。
 - **読み取らないもの。** 会話の本文、アカウント情報、Cookie、トークン。
 - **変更するもの。** ページのタブアイコンだけです。点が消えるときに元へ戻します。
-- **権限。** 上記のページで動作すること以外の権限は要求しません。
+- **権限。** 上記のページでの動作と、選択を保存するための `storage` だけです。
 
 調べた情報の取り扱いは、[Chrome ウェブストアのユーザーデータポリシー](https://developer.chrome.com/docs/webstore/program-policies/policies)
 （「限定的な使用」の要件を含む）に従います。

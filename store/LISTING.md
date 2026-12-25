@@ -1,7 +1,7 @@
 # Chrome Web Store: listing draft
 
 Nothing here has been submitted. Checked against these official pages on
-2026-12-24; the form itself is visible only with a developer account, so
+2026-12-25; the form itself is visible only with a developer account, so
 compare again before submitting:
 [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy),
 [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies),
@@ -41,9 +41,15 @@ the real extension in real Chrome on demo pages with made-up titles.
 > Works with Claude Code on the web and Cursor Web Agents. Claude chat is
 > experimental.
 >
-> Private by design: no account, and nothing is sent or stored. To tell whether
-> the AI is working, the extension checks page markers such as a "Stop" button,
-> in the tab's memory only. It does not read your conversations.
+> Asks first: after installation a page explains what is examined, and the
+> extension does nothing until you agree. You can withdraw at any time from the
+> toolbar icon.
+>
+> What it examines on Claude and Cursor pages: button labels, page attributes,
+> the page address and the tab icon, only to show the dot and only in the tab's
+> memory. A button label can contain a conversation title. It does not read the
+> text of your conversations. Nothing is sent, and only your choice is stored,
+> in your browser. No account is needed.
 >
 > If a site changes its page, the dots may stop working until an update.
 >
@@ -65,8 +71,13 @@ the real extension in real Chrome on demo pages with made-up titles.
 >
 > Claude Code（Web 版）と Cursor Web Agents で使えます。Claude チャットは試験的な対応です。
 >
-> 登録は不要で、データの送信と保存はしません。AI が作業中かどうかを判定するため、「停止」ボタンなどの
-> 画面上の目印を、タブのメモリ上でだけ調べます。会話の内容は読み取りません。
+> インストール後に、調べる情報を説明する画面が開きます。同意するまで何も調べません。同意はツールバーの
+> アイコンからいつでも取り消せます。
+>
+> Claude と Cursor のページで調べるのは、ボタンのラベル、ページの属性、ページのアドレス、タブのアイコンです。
+> 点を表示するためだけに、タブのメモリ上で使います。ボタンのラベルには会話のタイトルが含まれることが
+> ありますが、会話の本文は読み取りません。データは送信せず、保存するのは同意の選択だけで、ブラウザの中に
+> 残ります。登録は不要です。
 >
 > サイトの画面が変わると、更新するまで点が出なくなることがあります。
 >
@@ -81,8 +92,12 @@ the real extension in real Chrome on demo pages with made-up titles.
 **Host access justification** (content script on `claude.ai`, `cursor.com/agents`, `www.cursor.com/agents`)
 > The extension must run on these pages to detect whether a run is in progress,
 > from interface markers such as a "Stop" button or the aria-busy attribute, and
-> to draw the dot on that page's tab icon. It does not run on any other page and
-> requests no other permission.
+> to draw the dot on that page's tab icon. It examines nothing until the user has
+> agreed on the extension's consent page, and does not run on any other site.
+
+**`storage` justification**
+> Stores one value, whether the user has agreed to or declined the data use
+> described on the consent page. Nothing else is stored.
 
 **Remote code:** No. All code is in the package.
 
@@ -93,35 +108,44 @@ definition in the form, then:
 | Category | Answer | Reason |
 | --- | --- | --- |
 | Website content | Yes | button labels and page attributes are examined in memory |
-| Web history | No, unless the form's definition covers the current address | the address of the open page is used in memory; no list of visited pages is made |
+| Web history | Yes, unless the form's own definition excludes the current address | the FAQ counts the addresses a browser visits as browsing activity; the address of the open page is used in memory, no list is made |
 | All others | No | not examined |
 
 Certify the three statements (no sale, no unrelated use, no credit use): all
 are true, because nothing leaves the tab.
 
-**Open point.** The policy also asks for disclosure and consent inside the
-product when user data is handled. The extension has no interface for that; it
-relies on this disclosure and on Chrome's own install prompt, which names the
-sites. If the review objects, a consent page has to be added.
+**Consent.** Needed, and built in since 1.0.2:
+- [Disclosure Requirements](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements):
+  a product that handles any user data must prominently disclose it and obtain
+  affirmative, informed consent.
+- [User Data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq): "handle" includes using (2); on-device processing has to
+  be disclosed (3); website content and addresses are user data (4); the
+  disclosure and a specific agreeing action must be in the product's own
+  interface, and the store description does not satisfy this (10).
+- The [troubleshooting page](https://developer.chrome.com/docs/webstore/troubleshooting)
+  ("Purple Nickel") says a prominent disclosure in the listing is sufficient. The
+  two pages disagree; this extension follows the stricter one.
 
 ## Notes for the reviewer
 
-> The extension has no interface of its own. To test it with a Claude account:
+> After installation a consent page opens. Choose "Agree and turn on"; until then
+> the extension does nothing. The same page opens from the toolbar icon, where
+> consent can be withdrawn. To test the dot with a Claude account:
 > 1. Open https://claude.ai/code and start a task that runs for about a minute.
->    A green dot appears on the tab icon.
+> A green dot appears on the tab icon.
 > 2. Switch to another tab until the task ends. The dot turns red.
 > 3. Return to the tab. The dot disappears and the original icon is back.
 
-## Policy check, 2026-12-24
+## Policy check, 2026-12-25
 
 | Requirement | State |
 | --- | --- |
 | Narrow single purpose, clearly described | Met: one function |
-| Narrowest permissions | Met: no permissions, three match patterns |
+| Narrowest permissions | Met: `storage` for the consent choice, three match patterns |
 | No remotely hosted code | Met: checked by `npm run package` |
-| Privacy fields, policy and behavior agree | Met: texts agree, policy is public |
+| Privacy fields, policy and behavior agree | Met: texts agree, policy for 1.0.2 must be on `main` before submission |
 | Limited Use statement on a public page | Met: in `PRIVACY.md` |
-| Disclosure of data handled on the device | Drafted above; one open point |
+| Disclosure and consent in the product | Met since 1.0.2: consent page, off until agreed, can be withdrawn |
 | Accurate listing, no misleading claims or keyword spam | Unchecked services are labelled |
 | No infringement or impersonation | Own icon; other names used only to say where it works |
 | Icon 128 px PNG with 96 px artwork; screenshot 1280×800 | Met |

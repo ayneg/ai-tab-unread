@@ -9,6 +9,9 @@ import { crc32 } from 'node:zlib';
 const EXPECTED = [
   '_locales/en/messages.json',
   '_locales/ja/messages.json',
+  'background.js',
+  'consent.html',
+  'consent.js',
   'content.js',
   'icons/icon-128.png',
   'icons/icon-16.png',
@@ -22,18 +25,28 @@ const names = readdirSync('dist', { recursive: true, withFileTypes: true })
   .sort();
 const text = (path) => readFileSync(path, 'utf8');
 const manifest = JSON.parse(text('dist/manifest.json'));
-const code = text('dist/content.js');
 
 const problems = [];
 if (names.join() !== EXPECTED.join()) problems.push(`unexpected file list: ${names.join(', ')}`);
 if (manifest.version !== JSON.parse(text('package.json')).version) problems.push('manifest and package.json versions differ');
 if (!/\([0-9a-f]{12}\)$/.test(manifest.version_name)) problems.push(`not built from a clean commit: ${manifest.version_name}`);
 if (/dev/i.test(manifest.name)) problems.push('development name');
-for (const key of ['permissions', 'host_permissions', 'optional_permissions', 'optional_host_permissions', 'background'])
+if (manifest.permissions?.join() !== 'storage') problems.push(`permissions: ${manifest.permissions}`);
+for (const key of ['host_permissions', 'optional_permissions', 'optional_host_permissions', 'externally_connectable', 'web_accessible_resources'])
   if (key in manifest) problems.push(`manifest has ${key}`);
-const banned = /ai-tab-unread-dev|blockedDataImages|\bconsole\.|\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|document\.cookie|localStorage|chrome\.|\beval\(|new Function/;
-const hit = banned.exec(code);
-if (hit) problems.push(`content.js contains "${hit[0]}"`);
+const banned = /ai-tab-unread-dev|blockedDataImages|\bconsole\.|\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|document\.cookie|localStorage|indexedDB|\beval\(|new Function/;
+// Every Chrome API each script may use.
+const APIS = {
+  'content.js': ['chrome.runtime?.id', 'chrome.storage.local'],
+  'background.js': ['chrome.runtime.onInstalled', 'chrome.runtime.openOptionsPage', 'chrome.storage.local'],
+  'consent.js': ['chrome.i18n.getMessage', 'chrome.storage.local'],
+};
+for (const [name, allowed] of Object.entries(APIS)) {
+  const code = text(`dist/${name}`);
+  const hit = banned.exec(code);
+  if (hit) problems.push(`${name} contains "${hit[0]}"`);
+  for (const [api] of code.matchAll(/\bchrome\b(\??\.\w+){0,2}/g)) if (!allowed.includes(api)) problems.push(`${name} uses ${api}`);
+}
 if (problems.length) {
   console.error(`Not packaged:\n- ${problems.join('\n- ')}`);
   process.exit(1);

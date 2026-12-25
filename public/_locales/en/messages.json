@@ -1,5 +1,50 @@
 {
   "description": {
     "message": "Puts a dot on the tab icon when Claude or Cursor is working (green) or finished while you were away (red). Local only."
+  },
+  "language": {
+    "message": "en"
+  },
+  "consentTitle": {
+    "message": "Data use and your consent"
+  },
+  "consentIntro": {
+    "message": "To show a dot on the tab icon, this extension has to examine the following on claude.ai and cursor.com/agents:"
+  },
+  "consentContent": {
+    "message": "Website content: button labels and page attributes, to tell whether the AI is working. A site may put a conversation title in a button label."
+  },
+  "consentAddress": {
+    "message": "The address of the open page, to tell conversations apart."
+  },
+  "consentIcon": {
+    "message": "The page's tab icon, to draw the dot on it."
+  },
+  "consentUse": {
+    "message": "This is done only in the tab's memory and only for this purpose. It is not sent, shared or sold. Only your choice on this page is stored, in this browser."
+  },
+  "statusUndecided": {
+    "message": "Nothing is examined until you agree."
+  },
+  "statusOn": {
+    "message": "On: you have agreed."
+  },
+  "statusOff": {
+    "message": "Off: nothing is examined."
+  },
+  "agree": {
+    "message": "Agree and turn on"
+  },
+  "decline": {
+    "message": "Do not agree"
+  },
+  "withdraw": {
+    "message": "Withdraw consent and turn off"
+  },
+  "reloadTabs": {
+    "message": "Reload Claude and Cursor tabs that were open before the installation or an update."
+  },
+  "privacyPolicy": {
+    "message": "Privacy policy"
   }
 }

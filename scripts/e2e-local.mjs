@@ -3,7 +3,7 @@
 // interception, so no request reaches claude.ai or cursor.com and no account is
 // used. This verifies the extension plumbing, NOT the live-site selectors.
 //
-//   npm run build && npm run e2e:local [-- claude-chat claude-code cursor-agents]
+//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents]
 //   npm run build:dev && npm run e2e:dev [-- ... render]
 //   CHROME_PATH=/path/to/chrome  browser binary (required unless a default exists)
 //   HEADFUL=1                    show the window
@@ -86,7 +86,7 @@ const SERVICES = {
   'cursor-agents': 'https://cursor.com/agents/fixture',
 };
 // `render` needs the dev hook.
-const all = [...Object.keys(SERVICES), ...(dev ? ['render'] : [])];
+const all = ['consent', ...Object.keys(SERVICES), ...(dev ? ['render'] : [])];
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const selected = all.filter((name) => only.length === 0 || only.includes(name));
 if (selected.length === 0) throw new Error(`Unknown part; use: ${all.join(', ')}`);
@@ -171,6 +171,7 @@ async function openTab(url, newWindow = false) {
   }
   return {
     js,
+    navigate: (to) => send('Page.navigate', { url: to }, sessionId),
     activate: () => send('Target.activateTarget', { targetId }),
     close: () => send('Target.closeTarget', { targetId }),
     observed: () => js('document.visibilityState === "visible" && document.hasFocus()'),
@@ -273,6 +274,68 @@ async function scenarios(service, url) {
   await tab.close();
 }
 
+/** The extension's own page, operated through its buttons. */
+async function consentPage(id) {
+  const tab = await openTab();
+  await tab.navigate(`chrome-extension://${id}/consent.html`);
+  const visible = () => tab.js(`[...document.querySelectorAll('button')].filter((b) => !b.hidden).map((b) => b.id).join()`);
+  if ((await until(visible, 3000)) === undefined) throw new Error('consent page did not load');
+  return {
+    visible,
+    stored: () => tab.js('chrome.storage.local.get().then(JSON.stringify)'),
+    choose: async (button) => {
+      await tab.js(`document.getElementById('${button}').click()`);
+      await sleep(200);
+    },
+  };
+}
+
+async function consent(id) {
+  const url = SERVICES['claude-code'];
+  const opened = async () => (await send('Target.getTargets')).targetInfos.some((t) => t.url === `chrome-extension://${id}/consent.html`);
+  check('consent: page opens after installation', (await until(opened, 5000)) !== undefined);
+  const page = await consentPage(id);
+  check('consent: both choices offered, nothing stored', (await page.visible()) === 'agree,decline' && (await page.stored()) === '{}');
+
+  const tab = await openTab(url);
+  const seen = async (ms) => {
+    const states = new Set();
+    await until(async () => void states.add(await tab.shown()), ms);
+    return [...states].join();
+  };
+  await sleep(SETTLE_MS);
+  await tab.js('void run(2000)');
+  check('consent: undecided -> a run changes nothing', (await seen(4000)) === 'none');
+  await page.choose('decline');
+  await tab.js('void run(2000)');
+  check('consent: declined -> a run changes nothing', (await seen(4000)) === 'none' && (await page.stored()) === '{"consent":false}');
+
+  const becomes = (name, ms) => until(async () => (await tab.shown()) === name, ms);
+  await page.choose('agree');
+  await sleep(SETTLE_MS);
+  await tab.js('void run(6000)');
+  check('consent: agreed -> works in the open tab', (await becomes('working', 3000)) !== undefined && (await page.stored()) === '{"consent":true}');
+  await page.choose('withdraw');
+  check('consent: withdrawn during a run -> original icon', (await becomes('none', 1000)) !== undefined);
+  check('consent: withdrawn -> the end of the run is not marked', (await seen(6000)) === 'none');
+  await page.choose('agree');
+  await sleep(SETTLE_MS);
+  const other = await openTab(); // hides the tab; also keeps the browser open below
+  await other.activate();
+  await tab.js('void run(1500)');
+  check('consent: agreed again -> unread', (await becomes('unread', 8000)) !== undefined);
+  await page.choose('withdraw');
+  check('consent: withdrawn while unread -> original icon', (await becomes('none', 1000)) !== undefined);
+
+  await page.choose('agree');
+  await sleep(SETTLE_MS);
+  await tab.js('void run(5000)');
+  await becomes('working', 3000);
+  await send('Extensions.uninstall', { id });
+  check('consent: extension removed -> open tab stops too', (await becomes('none', 3000)) !== undefined);
+  await tab.close();
+}
+
 /** Favicon alone, forced through the dev hook, for several icon setups. */
 async function rendering() {
   const setups = {
@@ -303,8 +366,16 @@ async function rendering() {
 try {
   const { product } = await send('Browser.getVersion');
   console.log(`${product} ${process.env.HEADFUL ? 'headful' : 'headless'}, artificial pages`);
-  await send('Extensions.loadUnpacked', { path: dist });
+  let id;
+  const load = async () => ({ id } = await send('Extensions.loadUnpacked', { path: dist }));
+  await load();
+  if (selected.includes('consent')) {
+    await consent(id);
+    await load();
+  }
+  await (await consentPage(id)).choose('agree');
   for (const name of selected) {
+    if (name === 'consent') continue;
     if (name === 'render') await rendering();
     else await scenarios(name, SERVICES[name]);
   }

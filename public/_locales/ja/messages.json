@@ -1,5 +1,50 @@
 {
   "description": {
     "message": "Claude や Cursor のタブのアイコンに点を付け、作業中（緑）と、見ていない間の完了（赤）を知らせます。データは送信しません。"
+  },
+  "language": {
+    "message": "ja"
+  },
+  "consentTitle": {
+    "message": "データの利用と同意"
+  },
+  "consentIntro": {
+    "message": "タブのアイコンに点を表示するため、claude.ai と cursor.com/agents のページで次の情報を調べます。"
+  },
+  "consentContent": {
+    "message": "ウェブサイトのコンテンツ：AI が作業中かどうかを判定するため、ボタンのラベルとページの属性を調べます。サイトによっては、ラベルに会話のタイトルが含まれることがあります。"
+  },
+  "consentAddress": {
+    "message": "開いているページのアドレス：会話を区別するために使います。"
+  },
+  "consentIcon": {
+    "message": "ページのタブアイコン：点を描くために使います。"
+  },
+  "consentUse": {
+    "message": "調べるのはタブのメモリ上だけで、この目的以外には使いません。送信、共有、販売はしません。保存するのは、この画面での選択だけで、このブラウザの中に保存します。"
+  },
+  "statusUndecided": {
+    "message": "同意するまで、何も調べません。"
+  },
+  "statusOn": {
+    "message": "オン：同意済みです。"
+  },
+  "statusOff": {
+    "message": "オフ：何も調べていません。"
+  },
+  "agree": {
+    "message": "同意してオンにする"
+  },
+  "decline": {
+    "message": "同意しない"
+  },
+  "withdraw": {
+    "message": "同意を取り消してオフにする"
+  },
+  "reloadTabs": {
+    "message": "インストールや更新の前から開いていた Claude と Cursor のタブは、再読み込みしてください。"
+  },
+  "privacyPolicy": {
+    "message": "プライバシーポリシー"
   }
 }
