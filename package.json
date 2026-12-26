@@ -1,6 +1,6 @@
 {
   "name": "ai-tab-unread",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Chrome extension: a dot on the tab icon shows when Claude or Cursor is working or finished while you were away.",
   "license": "MIT",

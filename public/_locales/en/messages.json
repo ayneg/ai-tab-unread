@@ -9,7 +9,7 @@
     "message": "Data use and your consent"
   },
   "consentIntro": {
-    "message": "To show a dot on the tab icon, this extension has to examine the following on claude.ai and cursor.com/agents:"
+    "message": "To show a dot on the tab icon, this extension has to examine the following on claude.ai, cursor.com/agents and cursor.com/projects:"
   },
   "consentContent": {
     "message": "Website content: button labels and page attributes, to tell whether the AI is working. A site may put a conversation title in a button label."

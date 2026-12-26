@@ -3,7 +3,7 @@
  *
  * VERIFICATION STATUS (2026-12-24): Claude Code Web and Cursor Web Agents
  * markers each come from one recorded live run; Claude chat's are UNVERIFIED
- * candidates.
+ * candidates. Cursor Projects: see the note at its adapter.
  * Until the E2E checklist passes, these adapters must not be advertised as supported.
  * When no selector matches, adapters report UNKNOWN, which never produces an
  * unread mark (fail-safe).
@@ -65,7 +65,37 @@ export const cursorAgents = createDomAdapter({
   idleSelectors: ['[contenteditable="true"]', 'textarea'],
 });
 
-export const SITE_ADAPTERS: readonly SiteAdapter[] = [claudeCode, claudeChat, cursorAgents];
+/** /projects/<id>[/<worker>]; the words are pages of the site, not projects. */
+const projectPath = (url: URL): { id: string; worker: boolean } | undefined => {
+  const m = /^\/projects\/(?!(?:new|join|templates)(?:\/|$))([A-Za-z0-9_-]+)(\/[^/]+)?/.exec(url.pathname);
+  return m?.[1] ? { id: m[1], worker: m[2] !== undefined } : undefined;
+};
+const AGENTS_PILL = '[data-component="agents-pill"]';
+
+export const cursorProjects = createDomAdapter({
+  id: 'cursor-projects',
+  matches: (u) =>
+    (u.hostname === 'cursor.com' || u.hostname === 'www.cursor.com') &&
+    (u.pathname === '/projects' || u.pathname.startsWith('/projects/')),
+  // One key per project: opening one of its workers is not another conversation.
+  conversationKey: (u) => {
+    const project = projectPath(u);
+    return project && `cursor-project:${project.id}`;
+  },
+  // Live page 2026-12-26 (Japanese UI): while only a child agent works there is
+  // no stop button. The pill above the message box then holds "running-dots".
+  // These names do not depend on the language. The project's own row in the
+  // sidebar showed "finished" at that moment, so it must NOT be used, and other
+  // rows and links have running-dots of their own.
+  workingSelectors: [`${AGENTS_PILL} [data-component="running-dots"]`],
+  workingButtonLabel: SHORT_STOP_LABEL,
+  // On a worker's page a message box says nothing about the other agents.
+  idleSelectors: (u) => (projectPath(u)?.worker ? [AGENTS_PILL] : ['[contenteditable="true"]', 'textarea']),
+  // Handover between parent and children. The real gap has not been measured.
+  idleHoldMs: 5000,
+});
+
+export const SITE_ADAPTERS: readonly SiteAdapter[] = [claudeCode, claudeChat, cursorAgents, cursorProjects];
 
 export function adapterFor(url: URL): SiteAdapter | undefined {
   return SITE_ADAPTERS.find((a) => a.matches(url));

@@ -22,7 +22,9 @@ export interface SiteConfig {
    */
   workingButtonLabel?: RegExp;
   /** Any match (with no WORKING evidence) => IDLE. None => UNKNOWN. */
-  idleSelectors: readonly string[];
+  idleSelectors: readonly string[] | ((url: URL) => readonly string[]);
+  /** See Observation.holdMs. */
+  idleHoldMs?: number;
 }
 
 export function createDomAdapter(config: SiteConfig): SiteAdapter {
@@ -33,7 +35,11 @@ export function createDomAdapter(config: SiteConfig): SiteAdapter {
       const conversationKey = config.conversationKey(url);
       const base = conversationKey === undefined ? {} : { conversationKey };
       if (isWorking(doc, config)) return { ...base, state: 'WORKING', confidence: 'observed' };
-      if (anyMatch(doc, config.idleSelectors)) return { ...base, state: 'IDLE', confidence: 'observed' };
+      const idle = typeof config.idleSelectors === 'function' ? config.idleSelectors(url) : config.idleSelectors;
+      if (anyMatch(doc, idle)) {
+        const hold = config.idleHoldMs === undefined ? {} : { holdMs: config.idleHoldMs };
+        return { ...base, ...hold, state: 'IDLE', confidence: 'observed' };
+      }
       return { ...base, state: 'UNKNOWN', confidence: 'unknown' };
     },
   };

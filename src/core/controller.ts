@@ -7,7 +7,7 @@
  * postpone the read until the run is over and hide WORKING). We never
  * re-scan on a timer. SPA navigations are picked up because they mutate the
  * DOM; we also re-read on popstate, and once to confirm a run that was already
- * in progress when the page opened.
+ * in progress when the page opened, and once when an end has to last (holdMs).
  *
  * Note on background throttling: the debounce uses setTimeout, which Chrome
  * may delay in hidden tabs (≈1 s, or up to 1 min under intensive throttling).
@@ -36,6 +36,9 @@ export class TabController {
   private state: TabState;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private confirmTimer: ReturnType<typeof setTimeout> | undefined;
+  /** An end of the run that has been seen but has not lasted long enough yet. */
+  private held: { observation: Observation; since: number } | undefined;
+  private holdTimer: ReturnType<typeof setTimeout> | undefined;
   /** When the first mutation of the pending batch was seen. */
   private pendingSince = 0;
   private readonly cleanups: (() => void)[] = [];
@@ -71,6 +74,7 @@ export class TabController {
   stop(): void {
     if (this.timer !== undefined) clearTimeout(this.timer);
     if (this.confirmTimer !== undefined) clearTimeout(this.confirmTimer);
+    if (this.holdTimer !== undefined) clearTimeout(this.holdTimer);
     for (const c of this.cleanups.splice(0)) c();
     this.opts.favicon.dispose();
   }
@@ -88,6 +92,7 @@ export class TabController {
   }
 
   private observe(observation: Observation): void {
+    if (this.hold(observation)) return;
     this.dispatch({ type: 'observation', observation, at: performance.now() });
     // A run already in progress when the page opened is trusted only after
     // `confirmMs`; look again then, as a quiet run may not mutate the DOM.
@@ -100,11 +105,44 @@ export class TabController {
     }
   }
 
+  /** True while the end of a run is still waiting for its `holdMs`. */
+  private hold(observation: Observation): boolean {
+    if (this.holdTimer !== undefined) clearTimeout(this.holdTimer);
+    this.holdTimer = undefined;
+    const ends =
+      observation.holdMs !== undefined &&
+      observation.state === 'IDLE' &&
+      this.state.runtime === 'WORKING' &&
+      this.state.trusted && // waiting must not turn a page that was loading into a run
+      observation.conversationKey === this.state.conversationKey;
+    if (!ends) {
+      this.held = undefined;
+      return false;
+    }
+    const now = performance.now();
+    this.held = { observation, since: this.held?.since ?? now };
+    const left = this.held.since + (observation.holdMs ?? 0) - now;
+    if (left <= 0) {
+      this.held = undefined;
+      return false;
+    }
+    this.holdTimer = setTimeout(() => this.readNow(), left + 1);
+    return true;
+  }
+
   private onVisibility(observed: boolean): void {
     // The user is leaving: what is on screen now was seen, so read it before
     // recording the departure. Otherwise a completion still waiting for its
     // debounced read would be marked although the user watched it finish.
     if (!observed && this.timer !== undefined) this.readNow();
+    // The same goes for an end that is still being held.
+    if (!observed && this.held && this.state.observed) {
+      const { observation } = this.held;
+      this.held = undefined;
+      clearTimeout(this.holdTimer);
+      this.holdTimer = undefined;
+      this.dispatch({ type: 'observation', observation, at: performance.now() });
+    }
     this.dispatch({ type: 'visibility', observed });
   }
 

@@ -89,7 +89,7 @@ the real extension in real Chrome on demo pages with made-up titles.
 > Show on the tab icon whether an AI assistant in that tab is working or has
 > finished while the user was not looking.
 
-**Host access justification** (content script on `claude.ai`, `cursor.com/agents`, `www.cursor.com/agents`)
+**Host access justification** (content script on `claude.ai`, `cursor.com/agents`, `cursor.com/projects`, and the last two on `www.cursor.com`)
 > The extension must run on these pages to detect whether a run is in progress,
 > from interface markers such as a "Stop" button or the aria-busy attribute, and
 > to draw the dot on that page's tab icon. It examines nothing until the user has
@@ -141,9 +141,9 @@ are true, because nothing leaves the tab.
 | Requirement | State |
 | --- | --- |
 | Narrow single purpose, clearly described | Met: one function |
-| Narrowest permissions | Met: `storage` for the consent choice, three match patterns |
+| Narrowest permissions | Met: `storage` for the consent choice, five match patterns on three hosts |
 | No remotely hosted code | Met: checked by `npm run package` |
-| Privacy fields, policy and behavior agree | Met: texts agree, policy for 1.0.2 must be on `main` before submission |
+| Privacy fields, policy and behavior agree | Met: texts agree, policy for 1.0.3 must be on `main` before submission |
 | Limited Use statement on a public page | Met: in `PRIVACY.md` |
 | Disclosure and consent in the product | Met since 1.0.2: consent page, off until agreed, can be withdrawn |
 | Accurate listing, no misleading claims or keyword spam | Unchecked services are labelled |

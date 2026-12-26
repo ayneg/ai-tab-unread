@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI Tab Unread",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "default_locale": "en",
   "description": "__MSG_description__",
   "minimum_chrome_version": "120",
@@ -17,7 +17,13 @@
   "options_ui": { "page": "consent.html", "open_in_tab": true },
   "content_scripts": [
     {
-      "matches": ["https://claude.ai/*", "https://cursor.com/agents*", "https://www.cursor.com/agents*"],
+      "matches": [
+        "https://claude.ai/*",
+        "https://cursor.com/agents*",
+        "https://www.cursor.com/agents*",
+        "https://cursor.com/projects*",
+        "https://www.cursor.com/projects*"
+      ],
       "js": ["content.js"],
       "run_at": "document_idle"
     }

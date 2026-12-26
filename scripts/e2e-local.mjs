@@ -3,7 +3,7 @@
 // interception, so no request reaches claude.ai or cursor.com and no account is
 // used. This verifies the extension plumbing, NOT the live-site selectors.
 //
-//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents]
+//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects]
 //   npm run build:dev && npm run e2e:dev [-- ... render]
 //   CHROME_PATH=/path/to/chrome  browser binary (required unless a default exists)
 //   HEADFUL=1                    show the window
@@ -29,7 +29,7 @@ if (!existsSync(join(dist, 'manifest.json'))) throw new Error(`${dist} missing; 
 
 // Artificial page. Tokens arrive every 50 ms, i.e. faster than the debounce.
 const PAGE = `<!DOCTYPE html><title>fixture</title><!--ICONS-->
-<main><div id="out"></div><div contenteditable="true"></div><span id="ctl"></span></main>
+<main><div id="out"></div><div contenteditable="true"></div><span id="pill"></span><span id="ctl"></span></main>
 <script>
 // Claude Code Web as recorded live on 2026-12-24: a stop-like button is always
 // there, aria-busy spans the whole run, data-is-streaming comes and goes.
@@ -50,6 +50,14 @@ function runCode(ms) {
 // aria-busy even when idle; a short stop button exists only during a run.
 const cursor = location.hostname === 'cursor.com';
 if (cursor) document.querySelector('main').insertAdjacentHTML('beforeend', '<p aria-busy="true"></p>');
+// Cursor Projects as seen live on 2026-12-26 while only a child agent worked: a
+// pill with running dots, no stop button. Other projects have dots of their own.
+const dots = '<i data-component="running-dots"></i>';
+if (location.pathname.startsWith('/projects')) document.querySelector('main').insertAdjacentHTML('beforebegin', '<nav><a data-sidebar-row-trigger href="/projects/other">' + dots + '</a></nav>');
+function agents(children, parent = '') {
+  pill.innerHTML = children ? '<button data-component="agents-pill" aria-label="' + children + '">' + dots + '</button>' : '';
+  ctl.innerHTML = parent ? '<button aria-label="' + parent + '">x</button>' : '';
+}
 function run(ms) {
   if (code) return runCode(ms);
   ctl.innerHTML = '<button aria-label="' + (cursor ? '実行を停止' : 'Stop response') + '">x</button>';
@@ -85,8 +93,9 @@ const SERVICES = {
   'claude-code': 'https://claude.ai/code/fixture',
   'cursor-agents': 'https://cursor.com/agents/fixture',
 };
+const PROJECT = 'https://cursor.com/projects/fixture';
 // `render` needs the dev hook.
-const all = ['consent', ...Object.keys(SERVICES), ...(dev ? ['render'] : [])];
+const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', ...(dev ? ['render'] : [])];
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const selected = all.filter((name) => only.length === 0 || only.includes(name));
 if (selected.length === 0) throw new Error(`Unknown part; use: ${all.join(', ')}`);
@@ -274,6 +283,48 @@ async function scenarios(service, url) {
   await tab.close();
 }
 
+/** Parent and child agents of one Cursor Project. */
+async function projects() {
+  const tab = await openTab(PROJECT);
+  const is = (name, ms) => until(async () => (await tab.shown()) === name, ms);
+  /** Everything shown during `ms`. */
+  const during = async (ms) => {
+    const seen = new Set();
+    await until(async () => void seen.add(await tab.shown()), ms);
+    return [...seen].join();
+  };
+  await tab.activate();
+  await until(tab.observed, 3000);
+  check("cursor-projects: another project's dots -> no dot", (await during(SETTLE_MS)) === 'none');
+  await tab.js('agents(2)');
+  check('cursor-projects: only children working -> green', (await is('working', 2500)) !== undefined);
+  const other = await openTab();
+  await other.activate();
+  await tab.js('agents(1)');
+  check('cursor-projects: one of two children done -> stays green', (await during(7000)) === 'working');
+  await tab.js('agents(0)');
+  await sleep(2000);
+  await tab.js(`agents(0, 'Stop')`);
+  check('cursor-projects: 2 s gap, then the parent works -> stays green', (await during(7000)) === 'working');
+  await tab.js('agents(0)');
+  check('cursor-projects: not red at once', (await during(3000)) === 'working');
+  check('cursor-projects: everyone stopped -> red', (await is('unread', 8000)) !== undefined);
+  await tab.js('agents(1)');
+  check('cursor-projects: a child starts again -> stays red', (await during(2500)) === 'unread');
+  await tab.activate();
+  check('cursor-projects: viewed during that run -> green', (await is('working', 2500)) !== undefined);
+  await tab.js(`history.pushState(null, '', '/projects/fixture/worker'); void out.appendChild(document.createElement('i'))`);
+  check("cursor-projects: SPA to a worker's page -> stays green", (await during(2500)) === 'working');
+  await tab.js(`history.pushState(null, '', '/projects/second'); agents(0)`);
+  check('cursor-projects: SPA to an idle project -> original icon', (await is('none', 2500)) !== undefined);
+  await other.activate();
+  check('cursor-projects: no late red from the first project', (await during(7000)) === 'none');
+  await tab.js(`history.pushState(null, '', '/agents/fixture'); agents(1)`);
+  check('cursor-projects: SPA to an agent page -> the pill does not count there', (await during(3000)) === 'none');
+  await other.close();
+  await tab.close();
+}
+
 /** The extension's own page, operated through its buttons. */
 async function consentPage(id) {
   const tab = await openTab();
@@ -377,9 +428,10 @@ try {
   for (const name of selected) {
     if (name === 'consent') continue;
     if (name === 'render') await rendering();
+    else if (name === 'cursor-projects') await projects();
     else await scenarios(name, SERVICES[name]);
   }
-  const extra = [...requested].filter((q) => !/^GET \/((chat|code|agents)\/|icon\.svg$|favicon\.ico$)/.test(q));
+  const extra = [...requested].filter((q) => !/^GET \/((chat|code|agents|projects)\/|icon\.svg$|favicon\.ico$)/.test(q));
   check('requests: only the page and its own icon', extra.length === 0, extra.join(', '));
 } finally {
   // Close cleanly, so no child process still writes to the profile.

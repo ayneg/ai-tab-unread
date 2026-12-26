@@ -1,5 +1,5 @@
 /**
- * Content script for claude.ai and cursor.com/agents.
+ * Content script for claude.ai, cursor.com/agents and cursor.com/projects.
  * No network requests and no messaging. Nothing on the page, not even its
  * address, is looked at before the user has agreed (src/consent).
  */

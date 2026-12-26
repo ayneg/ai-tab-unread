@@ -82,6 +82,16 @@ page text, ids or full labels. `copy(aiTabUnreadReport())` copies the record;
 - [ ] Two tabs of the same service running concurrently → only the finished,
       unviewed tab is marked.
 
+## 1b. Cursor Projects (1.0.3 and later)
+- [ ] Give the parent a task that starts at least two child agents. Parent stopped, a child running → green.
+- [ ] One child finishes while another runs → stays green, no red.
+- [ ] Control passes between parent and children → no red in between. If there is one, record how long nothing was running.
+- [ ] Everyone stopped while another tab is in front → red (about 5 s later than elsewhere). Back to the tab → gone.
+- [ ] Everyone stopped while the tab is viewed → green goes away, no red.
+- [ ] Open a worker inside the Project and go back → the color follows the whole Project.
+- [ ] The same with Cursor in English.
+- [ ] An ordinary agent under `/agents` behaves as before.
+
 ## 2. Robustness
 - [ ] Open a tab while a run is already in progress → no mark at finish unless
       WORKING was observed by the extension (it is observed in this case:
@@ -126,3 +136,4 @@ Commits are from the development history before the first public release. "Owner
 | 2026-12-24 | as above | as above | Cursor Web Agents, live | same | **PASS** | as above |
 | 2026-12-24 | as above | as above | live, service not stated | two tabs at once → only the finished one is red | **PASS** | as above |
 | 2026-12-24 | as above | as above | live, service not stated | tab visible, another Chrome window focused → red on completion | **PASS** | as above |
+| 2026-12-26 | MacBook, version not recorded | detection code of 1.0.3, run by hand in the page; the extension was not loaded | Cursor Projects, live (Japanese UI) | one look at a Project whose child agent was working | RECORDED | agents pill with running dots, no stop button, the Project's sidebar row said "finished". The code answered WORKING. 1.0.2 does not run on `/projects`. No dot, no end of a run seen |

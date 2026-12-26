@@ -23,6 +23,7 @@ site's original icon comes back.
 | --- | --- | --- |
 | Claude Code on the web | `claude.ai/code` | Main scenario checked on the live site |
 | Cursor Web Agents | `cursor.com/agents` | Main scenario checked on the live site, Japanese UI. English UI not checked yet |
+| Cursor Projects | `cursor.com/projects` | New in 1.0.3: green while the main agent or any of its workers runs. Dots not checked on the live site yet |
 | Claude chat | rest of `claude.ai` | Experimental: not checked on the live site |
 
 "Main scenario" means: green while working, red after finishing in the
@@ -122,6 +123,7 @@ AI のタブのアイコンに小さな点を付ける Chrome 拡張機能です
 | --- | --- | --- |
 | Claude Code（Web 版） | `claude.ai/code` | 主要な動作を実際の画面で確認済み |
 | Cursor Web Agents | `cursor.com/agents` | 主要な動作を実際の画面で確認済み（日本語表示）。英語表示は未確認 |
+| Cursor Projects | `cursor.com/projects` | 1.0.3 で追加。親か子のエージェントが1つでも作業中なら緑。点の表示は実際の画面では未確認 |
 | Claude チャット | 上記以外の `claude.ai` | 試験的。実際の画面では未確認 |
 
 「主要な動作」とは、作業中は緑、見ていない間に完了すると赤、タブに戻ると消える、の3つです。

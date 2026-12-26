@@ -1,8 +1,8 @@
 # Status
 
 1.0.0 was released on GitHub on 2026-12-25. 1.0.1 added a Japanese description for the Chrome Web Store; its
-extension code is the same. 1.0.2 is a candidate: it adds the consent page the store policy asks for. Nothing is in the
-store yet.
+extension code is the same. 1.0.2 is a candidate: it adds the consent page the store policy asks for. 1.0.3 is a candidate on
+top of it: it adds Cursor Projects. Nothing is in the store yet.
 
 ## Verified
 - Claude Code on the web and Cursor Web Agents: the main scenario passed on the live sites with the release build
@@ -10,7 +10,10 @@ store yet.
 - Typecheck, lint, unit tests, and the built extension in real Chrome on artificial pages.
 
 ## Not verified yet
-- 1.0.2 on the live sites. The detection and icon code is unchanged since `5daa535`; the start-up code is new.
+- 1.0.2 and 1.0.3 on the live sites. The markers for Claude and Cursor Web Agents are unchanged since `5daa535`; the
+  start-up code is new in 1.0.2, Cursor Projects and the wait before its red dot in 1.0.3.
+- Cursor Projects: only the page while a child agent works has been looked at (Japanese UI). Not seen: the page after
+  every agent has stopped, a run of the parent itself, a worker's page, the English UI, and how long a handover takes.
 - Approval prompts, long multi-step runs, tabs hidden for over 5 minutes.
 - Reload, SPA navigation and unrelated pages on the live sites (tested on artificial pages).
 - Cursor in English; Claude chat.
@@ -27,8 +30,13 @@ store yet.
   it, or once it has lasted 10 s.
 - **Site markers come from recordings.** Claude Code always shows a stop-like button, so `aria-busy` is used there.
   Cursor always has something `aria-busy`, so a short "Stop" label is used there. Each rests on one recorded run.
+- **Cursor Projects: any agent counts.** With only a child working there is no stop button, but the agents pill above the
+  message box shows running dots. The project's row in the sidebar said "finished" at that moment, so it is not used.
+- **A Project has ended only after 5 s without work**, so that a handover between parent and children gives no red dot.
+  The green dot goes away that much later too. Leaving the tab during the 5 s counts as having seen the end.
 
 ## Known limitations
+- On a worker's page inside a Project without the agents pill, no end is recognized: no red dot.
 - A run that is cancelled while the tab is not viewed gets a red dot, like any other end.
 - "Needs approval" has no state of its own.
 - Opening an existing session from a start page and leaving while it loads could give a false dot.

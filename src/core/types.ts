@@ -21,6 +21,11 @@ export interface Observation {
    *              page still loading, ...). The core treats this as UNKNOWN.
    */
   confidence: 'observed' | 'unknown';
+  /**
+   * With IDLE: the run counts as ended only if IDLE lasts this long. For pages
+   * where one agent can stop shortly before another takes over.
+   */
+  holdMs?: number;
 }
 
 export interface SiteAdapter {

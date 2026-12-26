@@ -1,14 +1,15 @@
 # Privacy policy / プライバシーポリシー
 
-Last updated / 最終更新: 2026-12-25
+Last updated / 最終更新: 2026-12-26
 
 **English** | [日本語](#日本語)
 
-This policy describes version 1.0.2 and later. AI Tab Unread does not send, sell
+This policy describes version 1.0.3 and later. AI Tab Unread does not send, sell
 or share any data, and stores only your consent choice. To do its job it
 examines a small amount of page information in the tab's memory, described
 below. It runs only inside tabs on `https://claude.ai/*`,
-`https://cursor.com/agents*` and `https://www.cursor.com/agents*`.
+`https://cursor.com/agents*`, `https://cursor.com/projects*` and the same two on
+`www.cursor.com`.
 
 - **Nothing is sent.** There is no server, analytics, telemetry or remote code.
   The only thing the extension loads is the page's own tab icon, to draw the
@@ -22,7 +23,7 @@ below. It runs only inside tabs on `https://claude.ai/*`,
   extension's local storage in this browser and is deleted when you remove the
   extension. Everything else is only in the tab's memory and is lost on reload.
 - **What it looks at, and why.** To tell whether the AI is working: whether a
-  "Stop" button exists, attributes such as `aria-busy` and `data-is-streaming`,
+  "Stop" button or a "running" mark exists, attributes such as `aria-busy` and `data-is-streaming`,
   and whether a message box is present. To find a "Stop" button it compares the
   accessibility labels of the page's buttons with a fixed pattern, in memory. A
   site may put a conversation title into such a label; labels are not kept,
@@ -48,9 +49,9 @@ account details.
 
 ## 日本語
 
-この内容はバージョン 1.0.2 以降のものです。AI Tab Unread は、データの送信、販売、共有をしません。保存するのは
+この内容はバージョン 1.0.3 以降のものです。AI Tab Unread は、データの送信、販売、共有をしません。保存するのは
 同意の選択だけです。点を表示するために、以下に示すわずかな画面情報をタブのメモリ上で調べます。動作するのは
-`https://claude.ai/*`、`https://cursor.com/agents*`、`https://www.cursor.com/agents*` のタブの中だけです。
+`https://claude.ai/*`、`https://cursor.com/agents*`、`https://cursor.com/projects*`（後の2つは `www.cursor.com` も同じ）のタブの中だけです。
 
 - **送信しません。** サーバー、解析、テレメトリ、リモートコードはありません。読み込むのは、点を描くための
   ページ自身のタブアイコンだけです。ブラウザがキャッシュを使う場合と、ページが指定する場所から
@@ -60,7 +61,7 @@ account details.
   すぐに停止し、元のアイコンに戻ります。
 - **保存するのは選択だけです。** 同意したかどうかを、このブラウザの拡張機能用ストレージに保存します。拡張機能を
   削除すると消えます。それ以外の状態はタブのメモリの中だけにあり、再読み込みで消えます。
-- **調べるものと目的。** AI が作業中かどうかを判定するため、「停止」ボタンの有無、`aria-busy` や
+- **調べるものと目的。** AI が作業中かどうかを判定するため、「停止」ボタンや「作業中」の目印の有無、`aria-busy` や
   `data-is-streaming` などの属性、入力欄の有無を調べます。「停止」ボタンを探すため、ボタンの読み上げ用ラベルを
   メモリ上で固定のパターンと比べます。サイトによってはラベルに会話のタイトルが含まれることがありますが、
   保持、複製、送信はしません。ページのアドレスは、サイトに合う目印を選び、会話を区別するために、

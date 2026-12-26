@@ -16,3 +16,22 @@ export const cursorWeb = (label?: string): string =>
   `<main><div aria-busy="true"></div><textarea></textarea>${label === undefined ? '' : `<button aria-label="${label}">■</button>`}</main>`;
 export const loadingShell = '<main><div class="spinner"></div></main>';
 export const unrelatedStopWord = '<main><textarea></textarea><button aria-label="Unstoppable mode">x</button></main>';
+/**
+ * Cursor Projects (live page 2026-12-26, Japanese UI): `running` agents in the
+ * pill above the message box, none = no pill (assumed, not seen live).
+ * `idlePill` = a pill without running dots. The sidebar and links have dots of
+ * their own.
+ */
+export const cursorProject = (o: { running?: number; stop?: string; idlePill?: boolean; composer?: boolean; en?: boolean } = {}): string => {
+  const dots = '<span aria-hidden="true" data-component="running-dots"></span>';
+  const word = o.en ? 'Working' : '作業中';
+  const pill = o.running
+    ? `<button data-component="agents-pill" aria-label="${o.en ? 'Agents' : 'エージェント'}, ${word} ${o.running}"><span>${dots}</span><span>${word}</span><span data-pill-count>${o.running}</span></button>`
+    : o.idlePill
+      ? '<button data-component="agents-pill"><span></span></button>'
+      : '';
+  return `<nav><a data-sidebar-row-trigger href="/projects/other"><span role="img" aria-label="進行中">${dots}</span></a>
+    <a data-sidebar-row-trigger href="/projects/p1"><span role="img" aria-label="完了"></span></a></nav>
+    <main><div aria-busy="true"></div><a data-component="link-chip" data-link-kind="agent" href="/agents/bc-1">${dots}</a>${pill}
+    ${o.composer === false ? '' : '<div contenteditable="true"></div>'}${o.stop ? `<button aria-label="${o.stop}">■</button>` : ''}</main>`;
+};

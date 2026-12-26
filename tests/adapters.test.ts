@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { adapterFor, claudeChat, claudeCode, cursorAgents } from '../src/adapters/sites.ts';
+import { adapterFor, claudeChat, claudeCode, cursorAgents, cursorProjects } from '../src/adapters/sites.ts';
 import * as fx from './fixtures/dom.ts';
 
 const u = (s: string): URL => new URL(s);
@@ -15,6 +15,9 @@ describe('adapter routing', () => {
     expect(adapterFor(u('https://claude.ai/code'))?.id).toBe('claude-code-web');
     expect(adapterFor(u('https://claude.ai/codex'))?.id).toBe('claude-chat');
     expect(adapterFor(u('https://cursor.com/agents/bc-42'))?.id).toBe('cursor-web-agents');
+    expect(adapterFor(u('https://cursor.com/projects/p1'))?.id).toBe('cursor-projects');
+    expect(adapterFor(u('https://www.cursor.com/projects/p1/bc-2'))?.id).toBe('cursor-projects');
+    expect(adapterFor(u('https://cursor.com/projectsfoo'))).toBeUndefined();
     expect(adapterFor(u('https://cursor.com/pricing'))).toBeUndefined();
     expect(adapterFor(u('https://evil.example/claude.ai/chat/1'))).toBeUndefined();
     expect(adapterFor(u('https://claude.ai.evil.example/chat/1'))).toBeUndefined();
@@ -25,6 +28,11 @@ describe('adapter routing', () => {
     expect(claudeChat.read(document, u('https://claude.ai/new')).conversationKey).toBeUndefined();
     expect(claudeCode.read(document, u('https://claude.ai/code/s_1')).conversationKey).toBe('claude-code:s_1');
     expect(cursorAgents.read(document, u('https://cursor.com/agents/bc-42')).conversationKey).toBe('cursor-agent:bc-42');
+    const project = (path: string): string | undefined => cursorProjects.read(document, u(`https://cursor.com${path}`)).conversationKey;
+    expect(project('/projects/p1')).toBe('cursor-project:p1');
+    expect(project('/projects/p1/bc-2')).toBe('cursor-project:p1');
+    expect(project('/projects/newsletter')).toBe('cursor-project:newsletter');
+    for (const path of ['/projects', '/projects/', '/projects/new', '/projects/join/x', '/projects/templates/x']) expect(project(path)).toBeUndefined();
   });
 });
 
@@ -64,6 +72,39 @@ describe('adapter state reads (artificial fixtures)', () => {
     expect(read('「夜間バッチを停止する手順の調査」のメニュー')).toBe('IDLE');
     expect(read('Stop the nightly batch job when it fails: options')).toBe('IDLE');
     expect(read('Cancel')).toBe('IDLE');
+  });
+  describe('Cursor Projects', () => {
+    const read = (o: Parameters<typeof fx.cursorProject>[0], path = '/projects/p1'): string => {
+      set(fx.cursorProject(o));
+      return cursorProjects.read(document, u(`https://cursor.com${path}`)).state;
+    };
+    it.each([false, true])('any agent working -> WORKING (English: %s)', (en) => {
+      expect(read({ running: 1, en })).toBe('WORKING'); // child only: no stop button
+      expect(read({ running: 3, en })).toBe('WORKING');
+      expect(read({ stop: en ? 'Stop' : '実行を停止', en })).toBe('WORKING'); // parent only
+      expect(read({ running: 2, stop: en ? 'Stop' : '停止', en })).toBe('WORKING');
+    });
+    it('all stopped -> IDLE; dots of other projects, links and aria-busy do not count', () => {
+      expect(read({})).toBe('IDLE');
+      expect(read({ idlePill: true })).toBe('IDLE');
+    });
+    it('nothing recognisable -> UNKNOWN', () => {
+      expect(read({ composer: false })).toBe('UNKNOWN');
+      expect(cursorProjects.read(document, u('https://cursor.com/projects/p1')).confidence).toBe('unknown');
+    });
+    it("a worker's page never reports the project as finished without the pill", () => {
+      const worker = '/projects/p1/bc-2';
+      expect(read({}, worker)).toBe('UNKNOWN');
+      expect(read({ idlePill: true }, worker)).toBe('IDLE');
+      expect(read({ running: 1 }, worker)).toBe('WORKING');
+      expect(read({ stop: '停止' }, worker)).toBe('WORKING');
+    });
+    it('the pill does not change ordinary agent pages, and only projects hold the end', () => {
+      set(fx.cursorProject({ running: 1 }));
+      expect(cursorAgents.read(document, u('https://cursor.com/agents/a'))).toEqual({ conversationKey: 'cursor-agent:a', state: 'IDLE', confidence: 'observed' });
+      set(fx.cursorProject());
+      expect(cursorProjects.read(document, u('https://cursor.com/projects/p1')).holdMs).toBe(5000);
+    });
   });
   it('ignores disabled stop buttons and unrelated labels', () => {
     set(fx.disabledStopButton);

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TabController } from '../src/core/controller.ts';
 import { createDomAdapter } from '../src/adapters/dom-adapter.ts';
 import type { Indicator } from '../src/core/state-machine.ts';
+import { cursorProjects } from '../src/adapters/sites.ts';
 import * as fx from './fixtures/dom.ts';
 
 const adapter = createDomAdapter({
@@ -143,5 +144,121 @@ describe('TabController (integration, artificial DOM)', () => {
     expect(calls).toEqual([]);
     await new Promise((r) => setTimeout(r, 120)); // no DOM mutation in between
     expect(calls).toEqual(['working']);
+  });
+});
+
+describe('Cursor Projects: parent and children (real adapter, artificial DOM)', () => {
+  let calls: Indicator[];
+  let controller: TabController;
+  let href: string;
+  const favicon = { setIndicator: async (i: Indicator) => void calls.push(i), dispose: () => undefined };
+  const show = async (o: Parameters<typeof fx.cursorProject>[0], ms: number): Promise<void> => {
+    document.body.innerHTML = fx.cursorProject(o);
+    await vi.advanceTimersByTimeAsync(ms);
+  };
+
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    calls = [];
+    href = 'https://cursor.com/projects/p1';
+    document.body.innerHTML = fx.cursorProject();
+    setObserved(true, true);
+    const win = new Proxy(window, {
+      get: (t, k) => {
+        if (k === 'location') return { href };
+        const v: unknown = Reflect.get(t, k, t);
+        return typeof v === 'function' ? v.bind(t) : v;
+      },
+    });
+    controller = new TabController({ win, adapter: cursorProjects, favicon });
+    controller.start();
+    await vi.advanceTimersByTimeAsync(3000);
+  });
+  afterEach(() => {
+    controller.stop();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('children finish one after another in the background: green until the last, then one red', async () => {
+    await show({ running: 3 }, 1000);
+    setObserved(false, false);
+    await show({ running: 2 }, 8000);
+    await show({ running: 1 }, 8000);
+    expect(calls).toEqual(['working']);
+    await show({}, 4000);
+    expect(calls).toEqual(['working']);
+    await show({}, 2000); // the page changing meanwhile does not restart the wait
+    expect(calls).toEqual(['working', 'unread']);
+    expect(controller.snapshot.eventSeq).toBe(1);
+    setObserved(true, true);
+    expect(calls).toEqual(['working', 'unread', 'none']);
+  });
+
+  it('handover parent -> child -> parent with short gaps: no red in between', async () => {
+    await show({ stop: '停止' }, 1000);
+    setObserved(false, false);
+    await show({}, 3000);
+    await show({ running: 1 }, 6000);
+    await show({}, 3000);
+    await show({ stop: 'Stop' }, 6000);
+    expect(calls).toEqual(['working']);
+    await show({}, 6000);
+    expect(calls).toEqual(['working', 'unread']);
+  });
+
+  it('red stays while a child starts again, until the tab is viewed', async () => {
+    await show({ running: 1 }, 1000);
+    setObserved(false, false);
+    await show({}, 6000);
+    await show({ running: 1 }, 6000);
+    expect(calls).toEqual(['working', 'unread']);
+    setObserved(true, true);
+    expect(calls).toEqual(['working', 'unread', 'working']);
+  });
+
+  it('end seen by the user, who leaves during the wait: no red; work resumed later still counts', async () => {
+    await show({ running: 1 }, 1000);
+    await show({}, 1000);
+    setObserved(false, false);
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(calls).toEqual(['working', 'none']);
+    await show({ running: 1 }, 1000);
+    await show({}, 6000);
+    expect(calls).toEqual(['working', 'none', 'working', 'unread']);
+  });
+
+  it('unknown state drops the run: no green, no red', async () => {
+    await show({ running: 1 }, 1000);
+    setObserved(false, false);
+    await show({}, 1000);
+    await show({ composer: false }, 1000);
+    await show({}, 20_000);
+    expect(calls).toEqual(['working', 'none']);
+  });
+
+  it("SPA: a worker's page keeps the project, another project does not inherit the run", async () => {
+    await show({ running: 2 }, 1000);
+    href = 'https://cursor.com/projects/p1/bc-2';
+    await show({ running: 1 }, 1000);
+    expect(calls).toEqual(['working']);
+    setObserved(false, false);
+    href = 'https://cursor.com/projects/p1';
+    await show({}, 1000);
+    href = 'https://cursor.com/projects/p2';
+    await show({}, 20_000);
+    expect(calls).toEqual(['working', 'none']);
+  });
+
+  it('a page that looks busy for 8 s while loading is not turned into a run by the wait', async () => {
+    controller.stop();
+    calls = [];
+    document.body.innerHTML = fx.cursorProject({ running: 1 });
+    setObserved(false, false);
+    controller = new TabController({ win: window, adapter: { ...cursorProjects, read: (d) => cursorProjects.read(d, new URL(href)), matches: () => true }, favicon });
+    controller.start();
+    await vi.advanceTimersByTimeAsync(8000);
+    await show({}, 20_000);
+    expect(calls).toEqual([]);
   });
 });
