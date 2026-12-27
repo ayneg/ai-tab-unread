@@ -1,18 +1,21 @@
 # Status
 
 1.0.0 was released on GitHub on 2026-12-25. 1.0.1 added a Japanese description for the Chrome Web Store; its
-extension code is the same. 1.0.2 is a candidate: it adds the consent page the store policy asks for. 1.0.3 is a candidate on
-top of it: it adds Cursor Projects. Nothing is in the store yet.
+extension code is the same. 1.0.2 added the consent page the store policy asks for, 1.0.3 adds
+Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page and nothing is in the store yet.
 
 ## Verified
 - Claude Code on the web and Cursor Web Agents: the main scenario passed on the live sites with the release build
   (`5daa535`), and so did two tabs at once and another window in front. See the results log in [docs/E2E-CHECKLIST.md](docs/E2E-CHECKLIST.md).
 - Typecheck, lint, unit tests, and the built extension in real Chrome on artificial pages.
 
+- 1.0.3 (`78618ad`): the maintainer reported on 2026-12-27 that the independent check and the live check passed. The
+  results per scenario were not written down, so they are not counted as PASS in the log.
+
 ## Not verified yet
-- 1.0.2 and 1.0.3 on the live sites. The markers for Claude and Cursor Web Agents are unchanged since `5daa535`; the
+- 1.0.2 and 1.0.3 on the live sites, scenario by scenario. The markers for Claude and Cursor Web Agents are unchanged since `5daa535`; the
   start-up code is new in 1.0.2, Cursor Projects and the wait before its red dot in 1.0.3.
-- Cursor Projects: only the page while a child agent works has been looked at (Japanese UI). Not seen: the page after
+- Cursor Projects: markers were recorded only while a child agent worked (Japanese UI). Not recorded: the page after
   every agent has stopped, a run of the parent itself, a worker's page, the English UI, and how long a handover takes.
 - Approval prompts, long multi-step runs, tabs hidden for over 5 minutes.
 - Reload, SPA navigation and unrelated pages on the live sites (tested on artificial pages).

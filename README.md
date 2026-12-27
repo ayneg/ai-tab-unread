@@ -23,7 +23,7 @@ site's original icon comes back.
 | --- | --- | --- |
 | Claude Code on the web | `claude.ai/code` | Main scenario checked on the live site |
 | Cursor Web Agents | `cursor.com/agents` | Main scenario checked on the live site, Japanese UI. English UI not checked yet |
-| Cursor Projects | `cursor.com/projects` | New in 1.0.3: green while the main agent or any of its workers runs. Dots not checked on the live site yet |
+| Cursor Projects | `cursor.com/projects` | New in 1.0.3: green while the main agent or any of its workers runs. Reported working on the live site by the maintainer; details in the checklist |
 | Claude chat | rest of `claude.ai` | Experimental: not checked on the live site |
 
 "Main scenario" means: green while working, red after finishing in the
@@ -40,7 +40,7 @@ Requires Chrome 120 or later.
 1. Download `ai-tab-unread-<version>.zip` from the [Releases page](https://github.com/ayneg/ai-tab-unread/releases) and unzip it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Choose **Load unpacked** and select the unzipped folder.
-4. Read the page that opens and choose **Agree and turn on**. The extension does nothing before that.
+4. Version 1.0.2 and later: read the page that opens and choose **Agree and turn on**. The extension does nothing before that.
 5. Reload any Claude or Cursor tabs that were already open.
 
 To check the download, compare its SHA-256 with the `.sha256` file next to it:
@@ -123,7 +123,7 @@ AI のタブのアイコンに小さな点を付ける Chrome 拡張機能です
 | --- | --- | --- |
 | Claude Code（Web 版） | `claude.ai/code` | 主要な動作を実際の画面で確認済み |
 | Cursor Web Agents | `cursor.com/agents` | 主要な動作を実際の画面で確認済み（日本語表示）。英語表示は未確認 |
-| Cursor Projects | `cursor.com/projects` | 1.0.3 で追加。親か子のエージェントが1つでも作業中なら緑。点の表示は実際の画面では未確認 |
+| Cursor Projects | `cursor.com/projects` | 1.0.3 で追加。親か子のエージェントが1つでも作業中なら緑。実際の画面で動作したと管理者が報告（詳細はチェックリスト） |
 | Claude チャット | 上記以外の `claude.ai` | 試験的。実際の画面では未確認 |
 
 「主要な動作」とは、作業中は緑、見ていない間に完了すると赤、タブに戻ると消える、の3つです。
@@ -138,7 +138,7 @@ Chrome 120 以降が必要です。
 1. [Releases ページ](https://github.com/ayneg/ai-tab-unread/releases)から `ai-tab-unread-<version>.zip` をダウンロードして展開します。
 2. `chrome://extensions` を開き、**デベロッパーモード**をオンにします。
 3. **パッケージ化されていない拡張機能を読み込む**を押し、展開したフォルダを選びます。
-4. 開いた画面を読み、**同意してオンにする**を押します。それまで拡張機能は何もしません。
+4. 1.0.2 以降は、開いた画面を読み、**同意してオンにする**を押します。それまで拡張機能は何もしません。
 5. すでに開いている Claude と Cursor のタブを再読み込みします。
 
 ダウンロードしたファイルは、`shasum -a 256 ai-tab-unread-*.zip` の結果を `.sha256` ファイルと比べて確認できます。
