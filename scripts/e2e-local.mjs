@@ -3,7 +3,7 @@
 // interception, so no request reaches claude.ai or cursor.com and no account is
 // used. This verifies the extension plumbing, NOT the live-site selectors.
 //
-//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects]
+//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects persistence]
 //   npm run build:dev && npm run e2e:dev [-- ... render]
 //   CHROME_PATH=/path/to/chrome  browser binary (required unless a default exists)
 //   HEADFUL=1                    show the window
@@ -69,8 +69,12 @@ const initialIcons = iconHtml();
 async function shown() {
   if (iconHtml() === initialIcons) return 'none';
   const img = new Image();
-  img.src = document.querySelector('link[rel~=icon]').href;
-  await img.decode();
+  // Not decode(): it never settles in a tab that has not been painted yet.
+  await new Promise((ok, fail) => {
+    img.onload = ok;
+    img.onerror = () => fail(new Error('icon does not load'));
+    img.src = document.querySelector('link[rel~=icon]').href;
+  });
   const c = document.createElement('canvas').getContext('2d');
   c.drawImage(img, 0, 0);
   const [r, g] = c.getImageData(24, 24, 1, 1).data;
@@ -95,7 +99,7 @@ const SERVICES = {
 };
 const PROJECT = 'https://cursor.com/projects/fixture';
 // `render` needs the dev hook.
-const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', ...(dev ? ['render'] : [])];
+const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', 'persistence', ...(dev ? ['render'] : [])];
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const selected = all.filter((name) => only.length === 0 || only.includes(name));
 if (selected.length === 0) throw new Error(`Unknown part; use: ${all.join(', ')}`);
@@ -116,19 +120,33 @@ const args = [
 ];
 if (!process.env.HEADFUL) args.push('--headless=new');
 if (process.env.E2E_NO_SANDBOX) args.push('--no-sandbox');
-const proc = spawn(chrome, [...args, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
-const exited = new Promise((r) => proc.once('exit', r));
+let proc;
+let exited;
 
 /** Dev-hook reports, and every request the pages or the extension made. */
 const reports = [];
 const requested = new Set();
+/** Finished page loads per tab. */
+const loads = new Map();
 let nextId = 0;
 const pending = new Map();
 let buf = '';
-proc.stdio[4].setEncoding('utf8').on('data', (chunk) => {
-  buf += chunk;
-  for (let i; (i = buf.indexOf('\0')) >= 0; buf = buf.slice(i + 1)) onMessage(JSON.parse(buf.slice(0, i)));
-});
+function launch() {
+  buf = '';
+  proc = spawn(chrome, [...args, 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+  exited = new Promise((r) => proc.once('exit', r));
+  proc.stdio[4].setEncoding('utf8').on('data', (chunk) => {
+    buf += chunk;
+    for (let i; (i = buf.indexOf('\0')) >= 0; buf = buf.slice(i + 1)) onMessage(JSON.parse(buf.slice(0, i)));
+  });
+}
+/** Closes cleanly, so that the profile is complete on disk. */
+async function quit() {
+  await Promise.race([send('Browser.close').then(() => exited, () => undefined), sleep(5000)]);
+  proc.kill();
+  await exited;
+}
+launch();
 function send(method, params = {}, sessionId) {
   const id = ++nextId;
   proc.stdio[3].write(`${JSON.stringify({ id, method, params, sessionId })}\0`);
@@ -158,13 +176,16 @@ function onMessage(m) {
       },
       m.sessionId,
     ).catch(() => undefined);
+  } else if (m.method === 'Page.loadEventFired') {
+    loads.set(m.sessionId, (loads.get(m.sessionId) ?? 0) + 1);
   } else if (m.method === 'Runtime.consoleAPICalled') {
     const text = String(m.params.args[0]?.value ?? '');
     if (text.startsWith('[ai-tab-unread] {')) reports.push(JSON.parse(text.slice(16)));
   }
 }
 
-async function openTab(url, newWindow = false) {
+/** `front`: tab to put in front before the page loads, so that the new one is never viewed. */
+async function openTab(url, newWindow = false, front = undefined) {
   const { targetId } = await send('Target.createTarget', { url: 'about:blank', newWindow });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
   const js = async (expression) => {
@@ -175,6 +196,8 @@ async function openTab(url, newWindow = false) {
   if (url) {
     await send('Runtime.enable', {}, sessionId);
     await send('Fetch.enable', { patterns: [{ urlPattern: '*' }] }, sessionId);
+    await send('Page.enable', {}, sessionId);
+    await front?.activate();
     await send('Page.navigate', { url }, sessionId);
     await sleep(700);
   }
@@ -184,7 +207,12 @@ async function openTab(url, newWindow = false) {
     activate: () => send('Target.activateTarget', { targetId }),
     close: () => send('Target.closeTarget', { targetId }),
     observed: () => js('document.visibilityState === "visible" && document.hasFocus()'),
-    reload: () => send('Page.reload', {}, sessionId),
+    // A script evaluated before the new page is there may never answer.
+    reload: async () => {
+      const n = loads.get(sessionId) ?? 0;
+      await send('Page.reload', {}, sessionId);
+      if ((await until(() => (loads.get(sessionId) ?? 0) > n, 10_000)) === undefined) throw new Error('reload did not finish');
+    },
     shown: () => js('shown()'),
     dev: async (command) => {
       const n = reports.length;
@@ -204,6 +232,10 @@ async function until(fn, ms) {
 }
 
 const hold = () => sleep(Number(process.env.PAUSE_MS ?? 0));
+
+/** Id of the extension under test. */
+let id;
+const load = async () => ({ id } = await send('Extensions.loadUnpacked', { path: dist }));
 
 let failed = 0;
 function check(name, ok, note = '') {
@@ -258,11 +290,11 @@ async function scenarios(service, url) {
   await tab.js('void run(1500)');
   await is(tab, 'unread', 10_000);
   await tab.reload();
-  await sleep(3500);
-  check(`${service}: reload of an unread tab -> no mark`, (await tab.shown()) === 'none');
+  await sleep(1000);
+  check(`${service}: reload of an unread tab in the background -> still red`, (await is(tab, 'unread', 4000)) !== undefined);
   await tab.close();
 
-  tab = await openTab(`${url}?loading=1500`);
+  tab = await openTab(`${url}Loading?loading=1500`);
   await other.activate();
   const loading = new Set();
   await until(async () => void loading.add(await tab.shown()), 4000);
@@ -334,6 +366,9 @@ async function consentPage(id) {
   return {
     visible,
     stored: () => tab.js('chrome.storage.local.get().then(JSON.stringify)'),
+    entries: async () => Object.entries(JSON.parse(await tab.js('chrome.storage.local.get().then(JSON.stringify)'))).filter(([k]) => k !== 'consent'),
+    put: (items) => tab.js(`chrome.storage.local.set(${JSON.stringify(items)})`),
+    old: () => tab.js('chrome.storage.local.set({ consent: true })').then(() => sleep(200)),
     choose: async (button) => {
       await tab.js(`document.getElementById('${button}').click()`);
       await sleep(200);
@@ -365,7 +400,7 @@ async function consent(id) {
   await page.choose('agree');
   await sleep(SETTLE_MS);
   await tab.js('void run(6000)');
-  check('consent: agreed -> works in the open tab', (await becomes('working', 3000)) !== undefined && (await page.stored()) === '{"consent":true}');
+  check('consent: agreed -> works in the open tab', (await becomes('working', 3000)) !== undefined && (await page.stored()) === '{"consent":2}');
   await page.choose('withdraw');
   check('consent: withdrawn during a run -> original icon', (await becomes('none', 1000)) !== undefined);
   check('consent: withdrawn -> the end of the run is not marked', (await seen(6000)) === 'none');
@@ -382,9 +417,80 @@ async function consent(id) {
   await sleep(SETTLE_MS);
   await tab.js('void run(5000)');
   await becomes('working', 3000);
+  // Agreement to the older text (1.0.2, 1.0.3), which said nothing else is stored.
+  await page.old();
+  check('consent: agreement to an older text -> off, asked again', (await becomes('none', 1000)) !== undefined && (await page.visible()) === 'agree,decline');
+  await page.choose('agree');
+  await sleep(SETTLE_MS);
+  await tab.js('void run(5000)');
+  await becomes('working', 3000);
   await send('Extensions.uninstall', { id });
   check('consent: extension removed -> open tab stops too', (await becomes('none', 3000)) !== undefined);
   await tab.close();
+}
+
+/** Red dots across reloads, updates and a real browser restart. */
+async function persistence() {
+  const at = (path) => `https://claude.ai/code/${path}`;
+  const is = (tab, name, ms = 4000) => until(async () => (await tab.shown()) === name, ms);
+  const stays = async (tab, name, ms = 2500) => {
+    const seen = new Set();
+    await until(async () => void seen.add(await tab.shown()), ms);
+    return [...seen].join() === name;
+  };
+  let front = await openTab();
+  let page = await consentPage(id);
+  const open = (path) => openTab(at(path), false, front);
+  let [a, b, c] = [await open('a'), await open('b'), await open('c')];
+  await sleep(SETTLE_MS);
+  await Promise.all([a, b].map((t) => t.js('run(1500)')));
+  check('persistence: two background completions -> red', (await is(a, 'unread')) !== undefined && (await is(b, 'unread')) !== undefined);
+  const entries = await page.entries();
+  check('persistence: stored are two hashes with times, nothing else', entries.length === 2 && entries.every(([k, v]) => /^unread:[0-9a-f]{32}$/.test(k) && typeof v === 'number'));
+  const twin = await open('b');
+  check('persistence: the same conversation in a new background tab -> red', (await is(twin, 'unread')) !== undefined);
+  await twin.activate();
+  check('persistence: viewed there -> gone in both tabs', (await is(twin, 'none')) !== undefined && (await is(b, 'none')) !== undefined);
+  check('persistence: the other conversation stays red', (await a.shown()) === 'unread' && (await page.entries()).length === 1);
+  await front.activate();
+  await c.js('void run(30000)');
+  check('persistence: precondition, third tab is green', (await is(c, 'working')) !== undefined);
+
+  // An update, or a reload of the extension: old scripts stop, tabs are reloaded.
+  await load();
+  await sleep(500);
+  await a.js(`void out.appendChild(document.createElement('i'))`);
+  check('persistence: extension reloaded -> old script leaves the icon alone, entry kept', (await is(a, 'none')) !== undefined);
+  await a.reload();
+  await sleep(700);
+  check('persistence: tab reloaded after that -> red again', (await is(a, 'unread')) !== undefined);
+
+  await quit();
+  launch();
+  await load();
+  front = await openTab();
+  page = await consentPage(id);
+  check('persistence: browser restarted -> consent and entry kept', (await page.visible()) === 'withdraw' && (await page.entries()).length === 1);
+  [a, b, c] = [await open('a'), await open('b'), await open('c')];
+  check('persistence: restarted -> unread conversation is red', (await is(a, 'unread')) !== undefined);
+  check('persistence: restarted -> viewed one stays clear, running one is not assumed', (await stays(b, 'none')) && (await stays(c, 'none')));
+  await a.activate();
+  check('persistence: viewed after the restart -> gone, entry deleted', (await is(a, 'none')) !== undefined && (await until(async () => (await page.entries()).length === 0, 2000)) !== undefined);
+  await front.activate();
+  await a.reload();
+  await sleep(700);
+  check('persistence: reloaded after viewing -> stays clear', await stays(a, 'none'));
+
+  await b.js('void run(1500)');
+  await is(b, 'unread');
+  await page.put({ 'unread:0': 'damaged', 'unread:1': 1 });
+  await page.choose('withdraw');
+  check('persistence: consent withdrawn -> original icon, every entry deleted', (await is(b, 'none')) !== undefined && (await page.stored()) === '{"consent":false}');
+  await page.choose('agree');
+  await b.reload();
+  await sleep(700);
+  check('persistence: agreed again -> old marks do not come back', await stays(b, 'none'));
+  for (const t of [a, b, c, twin, front]) await t.close().catch(() => undefined);
 }
 
 /** Favicon alone, forced through the dev hook, for several icon setups. */
@@ -417,8 +523,6 @@ async function rendering() {
 try {
   const { product } = await send('Browser.getVersion');
   console.log(`${product} ${process.env.HEADFUL ? 'headful' : 'headless'}, artificial pages`);
-  let id;
-  const load = async () => ({ id } = await send('Extensions.loadUnpacked', { path: dist }));
   await load();
   if (selected.includes('consent')) {
     await consent(id);
@@ -429,15 +533,13 @@ try {
     if (name === 'consent') continue;
     if (name === 'render') await rendering();
     else if (name === 'cursor-projects') await projects();
+    else if (name === 'persistence') await persistence();
     else await scenarios(name, SERVICES[name]);
   }
   const extra = [...requested].filter((q) => !/^GET \/((chat|code|agents|projects)\/|icon\.svg$|favicon\.ico$)/.test(q));
   check('requests: only the page and its own icon', extra.length === 0, extra.join(', '));
 } finally {
-  // Close cleanly, so no child process still writes to the profile.
-  await Promise.race([send('Browser.close').then(() => exited, () => undefined), sleep(5000)]);
-  proc.kill();
-  await exited;
+  await quit(); // no child process may still write to the profile
   rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
 }
 console.log(failed ? `${failed} check(s) FAILED` : 'All checks passed');

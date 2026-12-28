@@ -79,6 +79,11 @@ export class TabController {
     this.opts.favicon.dispose();
   }
 
+  /** Apply a mark stored for this conversation, or cleared in another tab. */
+  mark(unread: boolean): void {
+    this.dispatch({ type: 'mark', unread });
+  }
+
   /** Read the adapter immediately (also used by tests). */
   readNow(): void {
     if (this.timer !== undefined) clearTimeout(this.timer);

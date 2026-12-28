@@ -21,7 +21,10 @@
     "message": "The page's tab icon, to draw the dot on it."
   },
   "consentUse": {
-    "message": "This is done only in the tab's memory and only for this purpose. It is not sent, shared or sold. Only your choice on this page is stored, in this browser."
+    "message": "This is done only in the tab's memory and only for this purpose. It is not sent, shared or sold."
+  },
+  "consentStored": {
+    "message": "Stored in this browser only: your choice on this page and, for each conversation with a red dot, a code made from its address (a one-way hash) and the time. This brings the dot back after a reload or restart. The entry is deleted when you view the conversation, after 30 days, or when you withdraw consent."
   },
   "statusUndecided": {
     "message": "Nothing is examined until you agree."

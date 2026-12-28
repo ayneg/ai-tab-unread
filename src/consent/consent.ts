@@ -1,8 +1,10 @@
 /**
  * The user's choice, and the gate in front of everything that looks at a page.
  *
- * Only this choice is stored: `true` (agreed) or `false` (declined or
- * withdrawn). Anything else, including a failed read, means "not agreed".
+ * Stored as AGREED (the version of the text the user agreed to) or `false`
+ * (declined or withdrawn). Anything else, including a failed read, means "not
+ * agreed". `true` comes from 1.0.2 and 1.0.3, whose text said that nothing but
+ * the choice is stored, so those users are asked again.
  */
 
 export interface ConsentStore {
@@ -13,11 +15,13 @@ export interface ConsentStore {
 }
 
 const KEY = 'consent';
-const asChoice = (value: unknown): boolean | undefined => (typeof value === 'boolean' ? value : undefined);
+/** Increase whenever the consent text covers more than before. */
+const AGREED = 2;
+const asChoice = (value: unknown): boolean | undefined => (value === AGREED ? true : value === false ? false : undefined);
 
 export const chromeConsentStore: ConsentStore = {
   get: async () => asChoice((await chrome.storage.local.get(KEY))[KEY]),
-  set: (agreed) => chrome.storage.local.set({ [KEY]: agreed }),
+  set: (agreed) => chrome.storage.local.set({ [KEY]: agreed ? AGREED : false }),
   onChange: (listener) =>
     chrome.storage.local.onChanged.addListener((changes) => {
       const change = changes[KEY];

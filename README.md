@@ -55,15 +55,20 @@ To check the download, compare its SHA-256 with the `.sha256` file next to it:
 - If the page state is unclear, no dot is shown. A missed dot is preferred over
   a wrong one. A run already in progress when the page opens and ending within
   10 seconds is not marked.
-- State lives in the tab: reloading the tab clears it.
+- Red dots come back after a reload, a restart of Chrome or an update (1.0.4 and
+  later), and go away in every tab of the conversation when you view one of
+  them. After a restart Chrome loads the tabs one after another, so the
+  dots take a while to appear; a tab that Chrome does not load gets none. What finished while Chrome was closed is
+  not marked.
 - Chrome slows down tabs that have been hidden for more than 5 minutes, so the
   red dot can come up to about a minute late there.
 
 ## Privacy
 
 Nothing is sent. The extension looks at a page only after you have agreed, and
-you can withdraw from the toolbar icon. Your choice is the only thing stored;
-that is what the `storage` permission is for. It only runs on the pages listed
+you can withdraw from the toolbar icon. Your choice, and a code (one-way hash) and time for each
+conversation with a red dot, are stored in this browser only; that is what the
+`storage` permission is for. It only runs on the pages listed
 above, looks at interface markers such as a "Stop" button and does not read
 conversation text.
 Details: [PRIVACY.md](PRIVACY.md).
@@ -149,13 +154,16 @@ Chrome 120 以降が必要です。
   サービス側の既読状態を示すものではありません。停止を押し、画面が止まる前にタブを離れた場合も赤になります。
 - 状態がはっきりしないときは点を出しません。誤って出すより、出さないほうを優先しています。ページを開いた時点で
   すでに作業中で、10秒以内に終わった場合は赤になりません。
-- 状態はタブの中だけにあり、再読み込みすると消えます。
+- 赤い点は、再読み込み、Chrome の再起動、更新の後も戻ります（1.0.4 以降）。会話を見ると、同じ会話のすべてのタブで
+  消えます。再起動の後は Chrome がタブを順に読み込むため、点が戻るまで少しかかります。Chrome が読み込まないタブには付きません。
+  Chrome を閉じている間に終わった作業には、点は付きません。
 - 5分以上隠れているタブは Chrome が動作を抑えるため、赤い点が1分ほど遅れることがあります。
 
 ### プライバシー
 
 データは送信しません。ページを調べるのは同意した後だけで、同意はツールバーのアイコンから取り消せます。
-保存するのはこの選択だけで、`storage` 権限はそのために使います。上の対象ページだけで動き、「停止」ボタンなどの
+このブラウザの中に、この選択と、
+赤い点が付いた会話ごとの符号（元に戻せないハッシュ）と時刻を保存します。`storage` 権限はそのために使います。上の対象ページだけで動き、「停止」ボタンなどの
 画面上の目印を調べます。会話の本文は読み取りません。
 詳細は [PRIVACY.md](PRIVACY.md) をご覧ください。
 

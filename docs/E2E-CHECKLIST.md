@@ -92,11 +92,22 @@ page text, ids or full labels. `copy(aiTabUnreadReport())` copies the record;
 - [ ] The same with Cursor in English.
 - [ ] An ordinary agent under `/agents` behaves as before.
 
+## 1c. Red dots that survive (1.0.4 and later)
+- [ ] Update from 1.0.3 → the consent page opens and asks again; no dots until agreed.
+- [ ] Red dot in a background tab, reload that tab from its context menu → red again.
+- [ ] Red dots in several tabs, quit Chrome completely, start it with the tabs restored → write down which tabs are red
+      at once, which only after they load, and which were loaded at all.
+- [ ] View one of them → gone. Quit and start again → it stays clear, the others are red.
+- [ ] A run in progress while Chrome quits → after the start green only if it still runs; no red for an end nobody saw.
+- [ ] The same conversation in two tabs or windows → viewing one clears both. Another conversation stays red.
+- [ ] Reload the extension, then the tabs → red dots are back.
+- [ ] Withdraw consent with red dots showing, agree again, reload → the old dots do not come back.
+- [ ] A new chat finishes in the background, then reload → still red.
+
 ## 2. Robustness
 - [ ] Open a tab while a run is already in progress → no mark at finish unless
       WORKING was observed by the extension (it is observed in this case:
       confirm acceptable).
-- [ ] Reload a marked tab → no mark after reload (state is in-memory).
 - [ ] New chat (`/new` → `/chat/<id>`) completes in background → marked.
 - [ ] Switch conversation inside the SPA → no carry-over of marks.
 - [ ] Site re-renders / changes its favicon (e.g. theme switch) while marked →

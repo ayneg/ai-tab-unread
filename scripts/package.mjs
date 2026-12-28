@@ -38,7 +38,7 @@ const banned = /ai-tab-unread-dev|blockedDataImages|\bconsole\.|\bfetch\(|XMLHtt
 // Every Chrome API each script may use.
 const APIS = {
   'content.js': ['chrome.runtime?.id', 'chrome.storage.local'],
-  'background.js': ['chrome.runtime.onInstalled', 'chrome.runtime.openOptionsPage', 'chrome.storage.local'],
+  'background.js': ['chrome.runtime.onInstalled', 'chrome.runtime.onStartup', 'chrome.runtime.openOptionsPage', 'chrome.storage.local'],
   'consent.js': ['chrome.i18n.getMessage', 'chrome.storage.local'],
 };
 for (const [name, allowed] of Object.entries(APIS)) {

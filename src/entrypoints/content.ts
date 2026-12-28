@@ -10,6 +10,8 @@ import { TabController } from '../core/controller.ts';
 import { FaviconController, createCanvasBadgeRenderer } from '../core/favicon.ts';
 import type { SiteAdapter } from '../core/types.ts';
 import { installDevDiagnostics } from '../dev/diagnostics.ts';
+import { chromeUnreadStore } from '../unread/store.ts';
+import { UnreadSync } from '../unread/sync.ts';
 
 const nothing = (): void => undefined;
 
@@ -32,9 +34,11 @@ function start(): () => void {
     read: (doc, u) => adapterFor(u)?.read(doc, u) ?? { state: 'UNKNOWN', confidence: 'unknown' },
   };
   const favicon = new FaviconController(document, createCanvasBadgeRenderer(document));
-  const controller = new TabController({ win: window, adapter: router, favicon });
+  const unread = new UnreadSync(chromeUnreadStore, (value) => controller.mark(value));
+  const controller = new TabController({ win: window, adapter: router, favicon, onState: (state) => unread.update(state) });
   let stopDiagnostics = nothing;
   function stop(): void {
+    unread.stop();
     controller.stop();
     stopDiagnostics();
   }

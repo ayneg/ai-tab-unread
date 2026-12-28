@@ -1,11 +1,12 @@
 # Privacy policy / プライバシーポリシー
 
-Last updated / 最終更新: 2026-12-26
+Last updated / 最終更新: 2026-12-28
 
 **English** | [日本語](#日本語)
 
-This policy describes version 1.0.3 and later. AI Tab Unread does not send, sell
-or share any data, and stores only your consent choice. To do its job it
+This policy describes version 1.0.4 and later. AI Tab Unread does not send, sell
+or share any data. In this browser it stores your consent choice and which
+conversations have a red dot. To do its job it
 examines a small amount of page information in the tab's memory, described
 below. It runs only inside tabs on `https://claude.ai/*`,
 `https://cursor.com/agents*`, `https://cursor.com/projects*` and the same two on
@@ -19,21 +20,31 @@ below. It runs only inside tabs on `https://claude.ai/*`,
   examined. Until you agree, the extension does not look at any page. You can
   withdraw at any time from the toolbar icon: it stops at once in every open tab
   and puts the original icons back.
-- **Only your choice is stored.** Whether you agreed or declined is kept in the
-  extension's local storage in this browser and is deleted when you remove the
-  extension. Everything else is only in the tab's memory and is lost on reload.
+- **What is stored, only in this browser.** In the extension's local storage:
+  whether you agreed or declined, and for each conversation with a red dot a code
+  and the time of the entry. The dot comes back from this after a reload or a
+  restart. The code is a one-way hash (SHA-256, shortened) of the site and the
+  conversation's id from the address. The address cannot be read from it, but
+  someone who has access to this browser profile and already knows an address
+  could check whether it matches. Titles, addresses and text are not stored, nor
+  whether an AI is working.
+- **When it is deleted.** An entry is deleted when you view the conversation, and
+  all of them at once when you withdraw consent. Entries older than 30 days no
+  longer count and are deleted the next time Chrome or the extension starts.
+  Removing the extension deletes everything.
 - **What it looks at, and why.** To tell whether the AI is working: whether a
   "Stop" button or a "running" mark exists, attributes such as `aria-busy` and `data-is-streaming`,
   and whether a message box is present. To find a "Stop" button it compares the
   accessibility labels of the page's buttons with a fixed pattern, in memory. A
   site may put a conversation title into such a label; labels are not kept,
   copied or sent. The page address is used in memory to choose the markers for
-  the site and to tell conversations apart.
+  the site and to tell conversations apart; of it, only the code above is stored.
 - **What it does not read.** Conversation text, account details, cookies or
   tokens.
 - **What it changes.** Only the page's tab icon, which is restored when the dot
   goes away.
-- **Permissions.** Running on the pages above, and `storage` for your choice.
+- **Permissions.** Running on the pages above, and `storage` for the
+  entries described above.
 
 The extension's use of any information it examines complies with the
 [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/policies),
@@ -49,8 +60,8 @@ account details.
 
 ## 日本語
 
-この内容はバージョン 1.0.3 以降のものです。AI Tab Unread は、データの送信、販売、共有をしません。保存するのは
-同意の選択だけです。点を表示するために、以下に示すわずかな画面情報をタブのメモリ上で調べます。動作するのは
+この内容はバージョン 1.0.4 以降のものです。AI Tab Unread は、データの送信、販売、共有をしません。このブラウザの中に、
+同意の選択と、赤い点が付いた会話の記録を保存します。点を表示するために、以下に示すわずかな画面情報をタブのメモリ上で調べます。動作するのは
 `https://claude.ai/*`、`https://cursor.com/agents*`、`https://cursor.com/projects*`（後の2つは `www.cursor.com` も同じ）のタブの中だけです。
 
 - **送信しません。** サーバー、解析、テレメトリ、リモートコードはありません。読み込むのは、点を描くための
@@ -59,16 +70,21 @@ account details.
 - **先に同意を確認します。** インストール後に、調べる情報を説明する画面が開きます。同意するまで、ページは一切
   調べません。同意はツールバーのアイコンからいつでも取り消せます。取り消すと、開いているすべてのタブで
   すぐに停止し、元のアイコンに戻ります。
-- **保存するのは選択だけです。** 同意したかどうかを、このブラウザの拡張機能用ストレージに保存します。拡張機能を
-  削除すると消えます。それ以外の状態はタブのメモリの中だけにあり、再読み込みで消えます。
+- **保存するもの（このブラウザの中だけ）。** 拡張機能用ストレージに、同意したかどうかと、赤い点が付いた会話ごとの
+  符号と記録した時刻を保存します。再読み込みや再起動の後に赤い点を戻すために使います。符号は、サイトの種類と
+  アドレスに含まれる会話の ID から作るハッシュ（SHA-256 を短くしたもの）です。符号からアドレスは読み取れませんが、
+  このブラウザのプロファイルを開くことができ、アドレスをすでに知っている人は、一致するかどうかを確かめられます。
+  タイトル、アドレス、本文、AI が作業中かどうかは保存しません。
+- **削除する時期。** 会話を見ると、その記録を削除します。同意を取り消すと、すべての記録をすぐに削除します。30日を
+  過ぎた記録は使わず、次に Chrome か拡張機能が起動したときに削除します。拡張機能を削除すると、すべて消えます。
 - **調べるものと目的。** AI が作業中かどうかを判定するため、「停止」ボタンや「作業中」の目印の有無、`aria-busy` や
   `data-is-streaming` などの属性、入力欄の有無を調べます。「停止」ボタンを探すため、ボタンの読み上げ用ラベルを
   メモリ上で固定のパターンと比べます。サイトによってはラベルに会話のタイトルが含まれることがありますが、
   保持、複製、送信はしません。ページのアドレスは、サイトに合う目印を選び、会話を区別するために、
-  メモリ上でだけ使います。
+  メモリ上で使います。保存するのは上記の符号だけです。
 - **読み取らないもの。** 会話の本文、アカウント情報、Cookie、トークン。
 - **変更するもの。** ページのタブアイコンだけです。点が消えるときに元へ戻します。
-- **権限。** 上記のページでの動作と、選択を保存するための `storage` だけです。
+- **権限。** 上記のページでの動作と、上記の保存のための `storage` だけです。
 
 調べた情報の取り扱いは、[Chrome ウェブストアのユーザーデータポリシー](https://developer.chrome.com/docs/webstore/program-policies/policies)
 （「限定的な使用」の要件を含む）に従います。

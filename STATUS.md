@@ -3,6 +3,7 @@
 1.0.0 was released on GitHub on 2026-12-25. 1.0.1 added a Japanese description for the Chrome Web Store; its
 extension code is the same. 1.0.2 added the consent page the store policy asks for, 1.0.3 adds
 Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page and nothing is in the store yet.
+1.0.4 is a candidate: red dots are kept across reloads, restarts and updates.
 
 ## Verified
 - Claude Code on the web and Cursor Web Agents: the main scenario passed on the live sites with the release build
@@ -13,6 +14,9 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
   results per scenario were not written down, so they are not counted as PASS in the log.
 
 ## Not verified yet
+- 1.0.4 on the live sites. Restart, reload, duplicate tabs and withdrawal passed in real Chrome on artificial pages.
+  With Chrome's own session restore (Chromium on Linux, 10 unread background tabs) all 10 dots were back within 12 s without
+  opening a tab. Not known: the same with many tabs, little memory or Memory Saver, and on a Mac.
 - 1.0.2 and 1.0.3 on the live sites, scenario by scenario. The markers for Claude and Cursor Web Agents are unchanged since `5daa535`; the
   start-up code is new in 1.0.2, Cursor Projects and the wait before its red dot in 1.0.3.
 - Cursor Projects: markers were recorded only while a child agent worked (Japanese UI). Not recorded: the page after
@@ -24,9 +28,13 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
 ## Design decisions
 - **Consent before anything else.** The detection is started by the stored agreement and stopped by its withdrawal, in
   every open tab. An unreadable choice counts as no. See [store/LISTING.md](store/LISTING.md) for the policy basis.
-- **Only the choice is stored.** A reload or a discarded tab is restored when the user opens it, which counts as viewing. Keeping
-  state in memory avoids stored identifiers.
-- **The background worker only opens the consent page** after installation. `document.visibilityState` and `document.hasFocus()` in the page are enough, so the
+- **Stored: the choice, and one entry per unread conversation** (shortened SHA-256 of site and conversation id, and a time), since 1.0.4.
+  Only red is stored; green is read from the page again. An entry goes when the conversation is viewed, after 30 days,
+  or with the consent. If storage fails, dots work as before within the tab.
+- **Restoring is not a completion.** `eventSeq` goes up only when this tab sees a run end. Anything that reacts to completions
+  must use it, not the red dot.
+- **Asked again after 1.0.3.** The older consent text said that nothing but the choice is stored, so that agreement does not cover 1.0.4.
+- **The background worker only opens the consent page and deletes outdated entries.** `document.visibilityState` and `document.hasFocus()` in the page are enough, so the
   `tabs` permission is not needed.
 - **Unread wins over working.** Red stays until the tab is viewed or the conversation in it changes.
 - **Guard against page loading.** A loading page can look busy. A run counts only if the page was idle for 2 s before
@@ -39,6 +47,8 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
   The green dot goes away that much later too. Leaving the tab during the 5 s counts as having seen the end.
 
 ## Known limitations
+- A conversation watched to its end in one tab can turn red if a second, hidden tab of it notices the end only after the user has left.
+- A new chat has no id yet: if the tab is closed before the address gets one, its red dot is not kept.
 - On a worker's page inside a Project without the agents pill, no end is recognized: no red dot.
 - A run that is cancelled while the tab is not viewed gets a red dot, like any other end.
 - "Needs approval" has no state of its own.

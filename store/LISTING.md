@@ -46,10 +46,11 @@ the real extension in real Chrome on demo pages with made-up titles.
 > toolbar icon.
 >
 > What it examines on Claude and Cursor pages: button labels, page attributes,
-> the page address and the tab icon, only to show the dot and only in the tab's
-> memory. A button label can contain a conversation title. It does not read the
-> text of your conversations. Nothing is sent, and only your choice is stored,
-> in your browser. No account is needed.
+> the page address and the tab icon, only to show the dot. A button label can contain a conversation title. It does not read the
+> text of your conversations. Nothing is sent. Stored in your browser only:
+> your choice and, for each conversation with a red dot, a code made from its
+> address (a one-way hash) and the time, so that the dot survives a restart. No
+> account is needed.
 >
 > If a site changes its page, the dots may stop working until an update.
 >
@@ -75,9 +76,10 @@ the real extension in real Chrome on demo pages with made-up titles.
 > アイコンからいつでも取り消せます。
 >
 > Claude と Cursor のページで調べるのは、ボタンのラベル、ページの属性、ページのアドレス、タブのアイコンです。
-> 点を表示するためだけに、タブのメモリ上で使います。ボタンのラベルには会話のタイトルが含まれることが
-> ありますが、会話の本文は読み取りません。データは送信せず、保存するのは同意の選択だけで、ブラウザの中に
-> 残ります。登録は不要です。
+> 点を表示するためだけに使います。ボタンのラベルには会話のタイトルが含まれることが
+> ありますが、会話の本文は読み取りません。データは送信しません。ブラウザの中にだけ、同意の選択と、
+> 赤い点が付いた会話ごとの符号（アドレスから作る、元に戻せないハッシュ）と時刻を保存し、再起動の後に
+> 赤い点を戻します。登録は不要です。
 >
 > サイトの画面が変わると、更新するまで点が出なくなることがあります。
 >
@@ -96,8 +98,11 @@ the real extension in real Chrome on demo pages with made-up titles.
 > agreed on the extension's consent page, and does not run on any other site.
 
 **`storage` justification**
-> Stores one value, whether the user has agreed to or declined the data use
-> described on the consent page. Nothing else is stored.
+> Stores, on the device only, whether the user has agreed to or declined the data
+> use described on the consent page, and for each conversation with a red dot a
+> shortened one-way hash of its id and a time, so that the dot can be restored
+> after a reload or restart. An entry is deleted when the conversation is viewed,
+> after 30 days, or when consent is withdrawn.
 
 **Remote code:** No. All code is in the package.
 
@@ -108,11 +113,11 @@ definition in the form, then:
 | Category | Answer | Reason |
 | --- | --- | --- |
 | Website content | Yes | button labels and page attributes are examined in memory |
-| Web history | Yes, unless the form's own definition excludes the current address | the FAQ counts the addresses a browser visits as browsing activity; the address of the open page is used in memory, no list is made |
+| Web history | Yes, unless the form's own definition excludes the current address | the FAQ counts the addresses a browser visits as browsing activity; the address of the open page is used in memory; for unread conversations a hash of the id and a time are stored on the device |
 | All others | No | not examined |
 
 Certify the three statements (no sale, no unrelated use, no credit use): all
-are true, because nothing leaves the tab.
+are true, because nothing leaves the browser.
 
 **Consent.** Needed, and built in since 1.0.2:
 - [Disclosure Requirements](https://developer.chrome.com/docs/webstore/program-policies/disclosure-requirements):
@@ -141,9 +146,9 @@ are true, because nothing leaves the tab.
 | Requirement | State |
 | --- | --- |
 | Narrow single purpose, clearly described | Met: one function |
-| Narrowest permissions | Met: `storage` for the consent choice, five match patterns on three hosts |
+| Narrowest permissions | Met: `storage` for the consent choice and the unread entries, five match patterns on three hosts |
 | No remotely hosted code | Met: checked by `npm run package` |
-| Privacy fields, policy and behavior agree | Met: texts agree, policy for 1.0.3 must be on `main` before submission |
+| Privacy fields, policy and behavior agree | Met: texts agree, policy for 1.0.4 must be on `main` before submission |
 | Limited Use statement on a public page | Met: in `PRIVACY.md` |
 | Disclosure and consent in the product | Met since 1.0.2: consent page, off until agreed, can be withdrawn |
 | Accurate listing, no misleading claims or keyword spam | Unchecked services are labelled |

@@ -7,7 +7,8 @@
  *
  * Conservative rules:
  *  - IDLE without a preceding observed WORKING (same conversation) is never a
- *    completion. This covers fresh installs, page loads and reloads.
+ *    completion. This covers fresh installs, page loads and reloads. (A mark
+ *    stored before a reload is put back by src/unread.)
  *  - A page that is still loading can look busy for a moment. A WORKING phase
  *    is therefore trusted only if the conversation had been IDLE for
  *    `settleMs` before it, or once it has lasted `confirmMs`.
@@ -17,7 +18,9 @@
  *  - A conversation-key change discards the old run and any old unread mark,
  *    except the first assignment of a key to a new chat (undefined -> id).
  *  - Unread is cleared only by an explicit `observed: true` visibility event
- *    (tab visible AND its window focused).
+ *    (tab visible AND its window focused), here or in another tab of the same
+ *    conversation (`mark`).
+ *  - `eventSeq` counts completions seen here. Restoring a stored mark is none.
  */
 
 import type { Observation, UiState } from './types.ts';
@@ -41,7 +44,9 @@ export interface TabState {
 
 export type TabEvent =
   | { type: 'observation'; observation: Observation; at: number }
-  | { type: 'visibility'; observed: boolean };
+  | { type: 'visibility'; observed: boolean }
+  /** The stored mark of this conversation was found (true) or cleared elsewhere (false). */
+  | { type: 'mark'; unread: boolean };
 
 export interface Timing {
   /** IDLE for this long means the page has finished loading. */
@@ -80,6 +85,8 @@ export function reduce(state: TabState, event: TabEvent, timing: Timing = DEFAUL
         // Viewing the tab acknowledges any pending completion.
         unread: event.observed ? false : state.unread,
       };
+    case 'mark':
+      return { ...state, unread: event.unread && !state.observed };
     case 'observation':
       return reduceObservation(state, event.observation, event.at, timing);
   }
