@@ -47,6 +47,27 @@
   "reloadTabs": {
     "message": "Reload Claude and Cursor tabs that were open before the installation or an update."
   },
+  "notifyTitle": {
+    "message": "Notification when finished (optional)"
+  },
+  "notifyText": {
+    "message": "Also shows a desktop notification when a run ends while you are not looking. It says only \"Claude\" or \"Cursor\" and that the run has ended, never a title or text from a conversation. Off unless you turn it on; the dots work either way. Chrome asks for permission."
+  },
+  "notifyStatusOn": {
+    "message": "Notifications: on. If none appear, check the notification settings of your system for Chrome."
+  },
+  "notifyStatusOff": {
+    "message": "Notifications: off."
+  },
+  "notifyOn": {
+    "message": "Turn on notifications"
+  },
+  "notifyOff": {
+    "message": "Turn off notifications"
+  },
+  "notificationMessage": {
+    "message": "The run has ended."
+  },
   "privacyPolicy": {
     "message": "Privacy policy"
   }

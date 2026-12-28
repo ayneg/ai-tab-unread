@@ -12,7 +12,7 @@ export interface Observation {
   state: UiState;
   /**
    * Opaque per-conversation key derived from the URL path (e.g. a chat id).
-   * Kept in memory only; never persisted or transmitted.
+   * Kept in memory; stored only as a hash (src/unread), never transmitted.
    */
   conversationKey?: string;
   /**

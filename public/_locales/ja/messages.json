@@ -47,6 +47,27 @@
   "reloadTabs": {
     "message": "インストールや更新の前から開いていた Claude と Cursor のタブは、再読み込みしてください。"
   },
+  "notifyTitle": {
+    "message": "終了時の通知（任意）"
+  },
+  "notifyText": {
+    "message": "見ていない間に作業が終わったとき、デスクトップ通知でも知らせます。表示するのは「Claude」か「Cursor」と、終了したことだけで、会話のタイトルや本文は出しません。オンにするまで通知しません。点はどちらでも表示されます。オンにするとき、Chrome が許可を確認します。"
+  },
+  "notifyStatusOn": {
+    "message": "通知：オン。表示されないときは、OS の通知設定で Chrome を確認してください。"
+  },
+  "notifyStatusOff": {
+    "message": "通知：オフ。"
+  },
+  "notifyOn": {
+    "message": "通知をオンにする"
+  },
+  "notifyOff": {
+    "message": "通知をオフにする"
+  },
+  "notificationMessage": {
+    "message": "作業が終了しました。"
+  },
   "privacyPolicy": {
     "message": "プライバシーポリシー"
   }

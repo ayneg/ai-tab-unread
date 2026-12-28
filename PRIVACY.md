@@ -4,7 +4,7 @@ Last updated / 最終更新: 2026-12-28
 
 **English** | [日本語](#日本語)
 
-This policy describes version 1.0.4 and later. AI Tab Unread does not send, sell
+This policy describes version 1.1.0 and later. AI Tab Unread does not send, sell
 or share any data. In this browser it stores your consent choice and which
 conversations have a red dot. To do its job it
 examines a small amount of page information in the tab's memory, described
@@ -32,6 +32,14 @@ below. It runs only inside tabs on `https://claude.ai/*`,
   all of them at once when you withdraw consent. Entries older than 30 days no
   longer count and are deleted the next time Chrome or the extension starts.
   Removing the extension deletes everything.
+- **Notifications are optional.** They are off until you turn them on on the
+  extension's page and Chrome's permission prompt is accepted. A notification
+  shows only the service ("Claude" or "Cursor") and that a run has ended. Your
+  system may keep it in its notification list. To report an ended run and to find
+  the tab when you click, the tab passes the code described above, a tab number
+  and a counter to the extension's own background script, which keeps them in
+  memory until the browser closes or consent is withdrawn. Turning notifications
+  off or withdrawing consent removes the permission and those shown.
 - **What it looks at, and why.** To tell whether the AI is working: whether a
   "Stop" button or a "running" mark exists, attributes such as `aria-busy` and `data-is-streaming`,
   and whether a message box is present. To find a "Stop" button it compares the
@@ -43,8 +51,8 @@ below. It runs only inside tabs on `https://claude.ai/*`,
   tokens.
 - **What it changes.** Only the page's tab icon, which is restored when the dot
   goes away.
-- **Permissions.** Running on the pages above, and `storage` for the
-  entries described above.
+- **Permissions.** Running on the pages above, `storage` for the
+  entries described above, and `notifications` only if you turn them on.
 
 The extension's use of any information it examines complies with the
 [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/policies),
@@ -60,7 +68,7 @@ account details.
 
 ## 日本語
 
-この内容はバージョン 1.0.4 以降のものです。AI Tab Unread は、データの送信、販売、共有をしません。このブラウザの中に、
+この内容はバージョン 1.1.0 以降のものです。AI Tab Unread は、データの送信、販売、共有をしません。このブラウザの中に、
 同意の選択と、赤い点が付いた会話の記録を保存します。点を表示するために、以下に示すわずかな画面情報をタブのメモリ上で調べます。動作するのは
 `https://claude.ai/*`、`https://cursor.com/agents*`、`https://cursor.com/projects*`（後の2つは `www.cursor.com` も同じ）のタブの中だけです。
 
@@ -77,6 +85,11 @@ account details.
   タイトル、アドレス、本文、AI が作業中かどうかは保存しません。
 - **削除する時期。** 会話を見ると、その記録を削除します。同意を取り消すと、すべての記録をすぐに削除します。30日を
   過ぎた記録は使わず、次に Chrome か拡張機能が起動したときに削除します。拡張機能を削除すると、すべて消えます。
+- **通知は任意です。** 拡張機能の画面でオンにし、Chrome の確認で許可するまで、通知は出ません。通知に表示するのは、
+  サービス名（「Claude」か「Cursor」）と、作業が終了したことだけです。OS の通知一覧に残ることがあります。
+  終了を知らせ、クリックしたときに元のタブを探すため、上記の符号、タブの番号、回数を、タブから拡張機能自身の
+  バックグラウンド処理へ渡します。これらはメモリ上だけに置き、ブラウザを閉じるか同意を取り消すと消えます。通知を
+  オフにするか同意を取り消すと、通知の権限と表示中の通知を取り除きます。
 - **調べるものと目的。** AI が作業中かどうかを判定するため、「停止」ボタンや「作業中」の目印の有無、`aria-busy` や
   `data-is-streaming` などの属性、入力欄の有無を調べます。「停止」ボタンを探すため、ボタンの読み上げ用ラベルを
   メモリ上で固定のパターンと比べます。サイトによってはラベルに会話のタイトルが含まれることがありますが、
@@ -84,7 +97,7 @@ account details.
   メモリ上で使います。保存するのは上記の符号だけです。
 - **読み取らないもの。** 会話の本文、アカウント情報、Cookie、トークン。
 - **変更するもの。** ページのタブアイコンだけです。点が消えるときに元へ戻します。
-- **権限。** 上記のページでの動作と、上記の保存のための `storage` だけです。
+- **権限。** 上記のページでの動作と、上記の保存のための `storage` と、オンにした場合だけ `notifications` です。
 
 調べた情報の取り扱いは、[Chrome ウェブストアのユーザーデータポリシー](https://developer.chrome.com/docs/webstore/program-policies/policies)
 （「限定的な使用」の要件を含む）に従います。

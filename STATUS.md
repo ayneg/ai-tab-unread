@@ -4,6 +4,7 @@
 extension code is the same. 1.0.2 added the consent page the store policy asks for, 1.0.3 adds
 Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page and nothing is in the store yet.
 1.0.4 is a candidate: red dots are kept across reloads, restarts and updates.
+1.1.0 is a candidate on top of it: optional desktop notifications.
 
 ## Verified
 - Claude Code on the web and Cursor Web Agents: the main scenario passed on the live sites with the release build
@@ -14,6 +15,9 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
   results per scenario were not written down, so they are not counted as PASS in the log.
 
 ## Not verified yet
+- 1.1.0 on the live sites and on a Mac. On artificial pages the release build passed with Chrome's own permission prompt
+  (deny, allow), a notification on screen and a click on it (Chromium on Linux); `npm run e2e:local` cannot answer the prompt
+  and uses a copy whose manifest grants the permission from the start.
 - 1.0.4 on the live sites. Restart, reload, duplicate tabs and withdrawal passed in real Chrome on artificial pages.
   With Chrome's own session restore (Chromium on Linux, 10 unread background tabs) all 10 dots were back within 12 s without
   opening a tab. Not known: the same with many tabs, little memory or Memory Saver, and on a Mac.
@@ -34,7 +38,11 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
 - **Restoring is not a completion.** `eventSeq` goes up only when this tab sees a run end. Anything that reacts to completions
   must use it, not the red dot.
 - **Asked again after 1.0.3.** The older consent text said that nothing but the choice is stored, so that agreement does not cover 1.0.4.
-- **The background worker only opens the consent page and deletes outdated entries.** `document.visibilityState` and `document.hasFocus()` in the page are enough, so the
+- **Notifications: the optional permission is the switch.** No separate setting can disagree with it. The tab reports a completion
+  1 s after it, if its red dot is still there, so one that is seen at once is not announced. The worker drops a repeated report, and one
+  from another tab of the same conversation within 90 s. It keeps that in `storage.session`, as Chrome may stop it at any time.
+- **A click asks the tab first** whether the conversation is still open there. If not, or if the tab is gone or unloaded, nothing happens.
+- **The background worker** opens the consent page, deletes outdated entries and shows notifications. `document.visibilityState` and `document.hasFocus()` in the page are enough, so the
   `tabs` permission is not needed.
 - **Unread wins over working.** Red stays until the tab is viewed or the conversation in it changes.
 - **Guard against page loading.** A loading page can look busy. A run counts only if the page was idle for 2 s before
@@ -47,6 +55,8 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
   The green dot goes away that much later too. Leaving the tab during the 5 s counts as having seen the end.
 
 ## Known limitations
+- Two tabs of one conversation: if it ends twice within 90 s and only the second tab reports the second end, there is no notification for it.
+- A notification stays in the system's list after the conversation has been viewed; only turning notifications off or withdrawing removes it.
 - A conversation watched to its end in one tab can turn red if a second, hidden tab of it notices the end only after the user has left.
 - A new chat has no id yet: if the tab is closed before the address gets one, its red dot is not kept.
 - On a worker's page inside a Project without the agents pill, no end is recognized: no red dot.

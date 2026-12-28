@@ -104,6 +104,17 @@ page text, ids or full labels. `copy(aiTabUnreadReport())` copies the record;
 - [ ] Withdraw consent with red dots showing, agree again, reload → the old dots do not come back.
 - [ ] A new chat finishes in the background, then reload → still red.
 
+## 1d. Notifications (1.1.0 and later)
+- [ ] After agreeing, notifications are off; a background completion gives a red dot and no notification.
+- [ ] Turn on → Chrome asks. Deny → still off, dots work. Turn on again and allow → on.
+- [ ] Background completion → one notification with the service name and the fixed sentence only (note the delay).
+- [ ] Completion while watching; reload or restart with a red dot → no notification.
+- [ ] Next completion while still red → another one. Two conversations → one each. One conversation in two tabs → one.
+- [ ] Click → Chrome comes to the front with that tab, dot gone. Close the tab first, then click → nothing.
+- [ ] Dismiss a notification → the dot stays red.
+- [ ] Notifications for Chrome off in the system's settings → dots work.
+- [ ] Turn off, or withdraw consent → shown ones disappear, none any more. Agree again → notifications are off.
+
 ## 2. Robustness
 - [ ] Open a tab while a run is already in progress → no mark at finish unless
       WORKING was observed by the extension (it is observed in this case:

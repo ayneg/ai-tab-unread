@@ -1,6 +1,6 @@
 /**
  * Content script for claude.ai, cursor.com/agents and cursor.com/projects.
- * No network requests and no messaging. Nothing on the page, not even its
+ * No network requests. Reports completions to the extension's own worker. Nothing on the page, not even its
  * address, is looked at before the user has agreed (src/consent).
  */
 
@@ -10,6 +10,8 @@ import { TabController } from '../core/controller.ts';
 import { FaviconController, createCanvasBadgeRenderer } from '../core/favicon.ts';
 import type { SiteAdapter } from '../core/types.ts';
 import { installDevDiagnostics } from '../dev/diagnostics.ts';
+import { isIsOpen } from '../notify/messages.ts';
+import { CompletionReporter } from '../notify/reporter.ts';
 import { chromeUnreadStore } from '../unread/store.ts';
 import { UnreadSync } from '../unread/sync.ts';
 
@@ -35,10 +37,28 @@ function start(): () => void {
   };
   const favicon = new FaviconController(document, createCanvasBadgeRenderer(document));
   const unread = new UnreadSync(chromeUnreadStore, (value) => controller.mark(value));
-  const controller = new TabController({ win: window, adapter: router, favicon, onState: (state) => unread.update(state) });
+  const reporter = new CompletionReporter(chromeUnreadStore.idOf, (message) => chrome.runtime.sendMessage(message));
+  const controller = new TabController({
+    win: window,
+    adapter: router,
+    favicon,
+    onState: (state) => {
+      unread.update(state);
+      reporter.update(state);
+    },
+  });
+  // A click on a notification: is that conversation still open here?
+  const onMessage = (message: unknown, sender: chrome.runtime.MessageSender, respond: (open: boolean) => void): true | undefined => {
+    if (sender.id !== chrome.runtime.id || !isIsOpen(message)) return;
+    void reporter.currentId().then((id) => respond(id === message.id));
+    return true;
+  };
+  chrome.runtime.onMessage.addListener(onMessage);
   let stopDiagnostics = nothing;
   function stop(): void {
     unread.stop();
+    reporter.stop();
+    chrome.runtime?.onMessage?.removeListener(onMessage);
     controller.stop();
     stopDiagnostics();
   }

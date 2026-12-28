@@ -1,9 +1,12 @@
 /**
  * Opens the consent page after installation or an update if the user has not
- * chosen yet, or agreed to an older text. Also deletes outdated unread entries.
+ * chosen yet, or agreed to an older text. Deletes outdated unread entries.
+ * Shows a notification for a completion, if the user has turned that on.
  */
 
 import { chromeConsentStore } from '../consent/consent.ts';
+import { Notifier, type Records } from '../notify/notifier.ts';
+import { chromeNotificationSwitch } from '../notify/permission.ts';
 import { tidyUnread } from '../unread/store.ts';
 
 const tidy = (): void => void tidyUnread().catch(() => undefined);
@@ -16,3 +19,39 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
     if (choice === undefined) return chrome.runtime.openOptionsPage();
   });
 });
+
+const REPORTS = 'reports';
+const notifier = new Notifier({
+  allowed: async () => (await chromeConsentStore.get()) === true && (await chromeNotificationSwitch.isOn()),
+  load: async () => ((await chrome.storage.session.get(REPORTS))[REPORTS] ?? {}) as Records,
+  save: (records) => chrome.storage.session.set({ [REPORTS]: records }),
+  show: async (notificationId, service) => {
+    await chrome.notifications.create(notificationId, {
+      type: 'basic',
+      iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
+      title: service,
+      message: chrome.i18n.getMessage('notificationMessage'),
+    });
+  },
+  clear: async (notificationId) => void (await chrome.notifications.clear(notificationId)),
+  ask: async (tabId, question) => (await chrome.tabs.sendMessage(tabId, question, { frameId: 0 }).catch(() => false)) === true,
+  focus: async (tabId) => {
+    const tab = await chrome.tabs.update(tabId, { active: true });
+    if (tab) await chrome.windows.update(tab.windowId, { focused: true });
+  },
+  now: () => Date.now(),
+});
+
+chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
+  const tabId = sender.tab?.id;
+  if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || tabId === undefined || !sender.documentId || !sender.url) return;
+  const done = (): void => respond();
+  void notifier.onMessage(message, { tabId, documentId: sender.documentId, host: new URL(sender.url).hostname }).then(done, done);
+  return true; // answered later, which keeps the worker alive until then
+});
+
+// The API exists only while the permission is granted.
+const onClicked = (notificationId: string): void => void notifier.onClick(notificationId).catch(() => undefined);
+const listen = (): void => chrome.notifications?.onClicked.addListener(onClicked);
+listen();
+chrome.permissions.onAdded.addListener(listen);

@@ -3,14 +3,14 @@
 // interception, so no request reaches claude.ai or cursor.com and no account is
 // used. This verifies the extension plumbing, NOT the live-site selectors.
 //
-//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects persistence]
+//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects persistence notifications]
 //   npm run build:dev && npm run e2e:dev [-- ... render]
 //   CHROME_PATH=/path/to/chrome  browser binary (required unless a default exists)
 //   HEADFUL=1                    show the window
 //   PAUSE_MS=5000                hold while a badge is displayed (for screenshots)
 //   E2E_NO_SANDBOX=1             only for containers running as root
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -99,7 +99,7 @@ const SERVICES = {
 };
 const PROJECT = 'https://cursor.com/projects/fixture';
 // `render` needs the dev hook.
-const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', 'persistence', ...(dev ? ['render'] : [])];
+const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', 'persistence', 'notifications', ...(dev ? ['render'] : [])];
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const selected = all.filter((name) => only.length === 0 || only.includes(name));
 if (selected.length === 0) throw new Error(`Unknown part; use: ${all.join(', ')}`);
@@ -235,7 +235,7 @@ const hold = () => sleep(Number(process.env.PAUSE_MS ?? 0));
 
 /** Id of the extension under test. */
 let id;
-const load = async () => ({ id } = await send('Extensions.loadUnpacked', { path: dist }));
+const load = async (path = dist) => ({ id } = await send('Extensions.loadUnpacked', { path }));
 
 let failed = 0;
 function check(name, ok, note = '') {
@@ -362,7 +362,7 @@ async function projects() {
 async function consentPage(id) {
   const tab = await openTab();
   await tab.navigate(`chrome-extension://${id}/consent.html`);
-  const visible = () => tab.js(`[...document.querySelectorAll('button')].filter((b) => !b.hidden).map((b) => b.id).join()`);
+  const visible = () => tab.js(`[...document.querySelectorAll('#choice button')].filter((b) => !b.hidden).map((b) => b.id).join()`);
   if ((await until(visible, 3000)) === undefined) throw new Error('consent page did not load');
   return {
     visible,
@@ -494,6 +494,114 @@ async function persistence() {
   for (const t of [a, b, c, twin, front]) await t.close().catch(() => undefined);
 }
 
+/** Runs code in the extension's worker, starting it if necessary. */
+async function worker() {
+  let info;
+  await until(async () => {
+    const { targetInfos } = await send('Target.getTargets');
+    return (info = targetInfos.find((t) => t.type === 'service_worker' && t.url.includes(id)));
+  }, 5000);
+  if (!info) throw new Error('worker is not running');
+  const { sessionId } = await send('Target.attachToTarget', { targetId: info.targetId, flatten: true });
+  return {
+    js: async (expression) => {
+      const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId);
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+      return r.result.value;
+    },
+    stop: () => send('Target.closeTarget', { targetId: info.targetId }),
+  };
+}
+
+/**
+ * Notifications. Chrome's permission prompt cannot be answered from here, so
+ * most of this uses a copy whose manifest grants the permission from the start;
+ * the scripts are the same.
+ */
+async function notifications() {
+  const at = (path) => `https://claude.ai/code/${path}`;
+  const is = (tab, name) => until(async () => (await tab.shown()) === name, 5000);
+  const front = await openTab();
+
+  // As shipped: the permission is optional and not granted.
+  const off = await openTab(at('off'), false, front);
+  await sleep(SETTLE_MS);
+  await off.js('run(1500)');
+  check('notifications: not turned on -> red dot as usual', (await is(off, 'unread')) !== undefined);
+  await sleep(2500);
+  let sw = await worker();
+  check('notifications: not turned on -> API absent, nothing kept', (await sw.js('chrome.storage.session.get().then((s) => typeof chrome.notifications + JSON.stringify(s))')) === 'undefined{}');
+  await off.close();
+
+  await send('Extensions.uninstall', { id });
+  const copy = mkdtempSync(join(tmpdir(), 'ai-tab-unread-notify-'));
+  cpSync(dist, copy, { recursive: true });
+  const manifest = JSON.parse(readFileSync(join(copy, 'manifest.json'), 'utf8'));
+  manifest.permissions.push(...manifest.optional_permissions);
+  delete manifest.optional_permissions;
+  writeFileSync(join(copy, 'manifest.json'), JSON.stringify(manifest));
+  try {
+    await load(copy);
+    const page = await consentPage(id);
+    await page.choose('agree');
+    sw = await worker();
+    // Every notification that is shown is written down.
+    await sw.js(`globalThis.log = []; { const create = chrome.notifications.create; chrome.notifications.create = (id, o) => { log.push([id, o.title, o.message, Object.keys(o).sort().join()]); return create.call(chrome.notifications, id, o); }; }`);
+    const log = async () => JSON.parse(await sw.js('JSON.stringify(log)'));
+    const count = async (n) => {
+      await until(async () => (await log()).length >= n, 6000);
+      await sleep(1500);
+      return (await log()).length;
+    };
+    const [a, twin, b] = [await openTab(at('a'), false, front), await openTab(at('a'), false, front), await openTab(at('b'), false, front)];
+    await sleep(SETTLE_MS);
+    await a.js('run(1500)');
+    check('notifications: one background completion -> one', (await count(1)) === 1);
+    const [first] = await log();
+    check('notifications: service name and fixed text only', /^tab-\d+$/.test(first[0]) && first[1] === 'Claude' && /^(The run has ended\.|作業が終了しました。)$/.test(first[2]) && first[3] === 'iconUrl,message,title,type', JSON.stringify(first));
+    check('notifications: Chrome accepted it', (await sw.js('chrome.notifications.getAll().then((all) => Object.keys(all).join())')) === first[0]);
+    check('notifications: the dot is still red', (await a.shown()) === 'unread');
+    await sleep(SETTLE_MS);
+    await a.js('run(1500)');
+    check('notifications: next completion while still red -> second one', (await count(2)) === 2);
+    await a.reload();
+    await is(a, 'unread');
+    check('notifications: reload with a restored red dot -> none', (await count(3)) === 2);
+
+    await sleep(SETTLE_MS);
+    await Promise.all([a, twin].map((t) => t.js('run(1500)')));
+    check('notifications: the same end seen by two tabs -> one', (await count(3)) === 3);
+    await b.js('run(1500)');
+    check('notifications: another conversation -> one more', (await count(4)) === 4);
+
+    const click = (n) => sw.js(`chrome.notifications.onClicked.dispatch('${n}')`);
+    const last = (await log()).at(-1)[0];
+    await click(last);
+    check('notifications: click -> goes to that tab, dot gone', (await until(async () => (await b.js('document.visibilityState')) === 'visible', 3000)) !== undefined && (await is(b, 'none')) !== undefined);
+    await sleep(SETTLE_MS);
+    await b.js('run(1500)');
+    check('notifications: watched end -> none', (await count(5)) === 4);
+    await front.activate();
+    await b.js(`void history.pushState(null, '', '/code/other'); void out.appendChild(document.createElement('i'))`);
+    await sleep(1500);
+    await click(last);
+    await sleep(1000);
+    check('notifications: click after the tab moved on -> nothing happens', (await b.js('document.visibilityState')) === 'hidden');
+    await b.close();
+    await click(last);
+    await sleep(500);
+    check('notifications: click after the tab was closed -> nothing happens', (await front.js('document.visibilityState')) === 'visible');
+
+    await page.choose('withdraw');
+    await a.js('run(1500)');
+    check('notifications: consent withdrawn -> cleared, none any more', (await count(5)) === 4 && (await sw.js('chrome.notifications.getAll().then((all) => Object.keys(all).length)')) === 0);
+    for (const t of [a, twin]) await t.close();
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
+  await front.close();
+}
+
 /** Favicon alone, forced through the dev hook, for several icon setups. */
 async function rendering() {
   const setups = {
@@ -535,6 +643,7 @@ try {
     if (name === 'render') await rendering();
     else if (name === 'cursor-projects') await projects();
     else if (name === 'persistence') await persistence();
+    else if (name === 'notifications') await notifications();
     else await scenarios(name, SERVICES[name]);
   }
   const extra = [...requested].filter((q) => !/^GET \/((chat|code|agents|projects)\/|icon\.svg$|favicon\.ico$)/.test(q));

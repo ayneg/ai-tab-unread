@@ -60,6 +60,10 @@ To check the download, compare its SHA-256 with the `.sha256` file next to it:
   them. After a restart Chrome loads the tabs one after another, so the
   dots take a while to appear; a tab that Chrome does not load gets none. What finished while Chrome was closed is
   not marked.
+- Optional since 1.1.0: a desktop notification when a run ends while you are not
+  looking. Turn it on from the toolbar icon. It names only the service; clicking
+  it goes to the tab. If none appear, check your system's notification settings
+  for Chrome.
 - Chrome slows down tabs that have been hidden for more than 5 minutes, so the
   red dot can come up to about a minute late there.
 
@@ -68,7 +72,8 @@ To check the download, compare its SHA-256 with the `.sha256` file next to it:
 Nothing is sent. The extension looks at a page only after you have agreed, and
 you can withdraw from the toolbar icon. Your choice, and a code (one-way hash) and time for each
 conversation with a red dot, are stored in this browser only; that is what the
-`storage` permission is for. It only runs on the pages listed
+`storage` permission is for. The `notifications` permission is requested only if
+you turn notifications on. It only runs on the pages listed
 above, looks at interface markers such as a "Stop" button and does not read
 conversation text.
 Details: [PRIVACY.md](PRIVACY.md).
@@ -157,13 +162,17 @@ Chrome 120 以降が必要です。
 - 赤い点は、再読み込み、Chrome の再起動、更新の後も戻ります（1.0.4 以降）。会話を見ると、同じ会話のすべてのタブで
   消えます。再起動の後は Chrome がタブを順に読み込むため、点が戻るまで少しかかります。Chrome が読み込まないタブには付きません。
   Chrome を閉じている間に終わった作業には、点は付きません。
+- 1.1.0 以降は、見ていない間に作業が終わったとき、デスクトップ通知も出せます（任意）。ツールバーのアイコンから
+  オンにします。通知に出るのはサービス名だけで、クリックするとそのタブへ移ります。表示されないときは、OS の通知設定で
+  Chrome を確認してください。
 - 5分以上隠れているタブは Chrome が動作を抑えるため、赤い点が1分ほど遅れることがあります。
 
 ### プライバシー
 
 データは送信しません。ページを調べるのは同意した後だけで、同意はツールバーのアイコンから取り消せます。
 このブラウザの中に、この選択と、
-赤い点が付いた会話ごとの符号（元に戻せないハッシュ）と時刻を保存します。`storage` 権限はそのために使います。上の対象ページだけで動き、「停止」ボタンなどの
+赤い点が付いた会話ごとの符号（元に戻せないハッシュ）と時刻を保存します。`storage` 権限はそのために使います。
+`notifications` 権限は、通知をオンにしたときだけ求めます。上の対象ページだけで動き、「停止」ボタンなどの
 画面上の目印を調べます。会話の本文は読み取りません。
 詳細は [PRIVACY.md](PRIVACY.md) をご覧ください。
 

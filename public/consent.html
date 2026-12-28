@@ -13,6 +13,8 @@
       ul { padding-left: 20px; }
       li { margin: 6px 0; }
       #status { font-weight: 600; }
+      h2 { font-size: 15px; margin: 0; }
+      #notify { border-top: 1px solid #8886; margin-top: 16px; padding-top: 16px; }
       .actions { display: flex; flex-wrap: wrap; gap: 10px; }
       button { font: inherit; padding: 8px 14px; border: 1px solid #4458c7; border-radius: 8px; background: #4458c7; color: #fff; cursor: pointer; }
       button:focus-visible { outline: 3px solid #e5484d; outline-offset: 2px; }
@@ -33,12 +35,21 @@
     <p data-text="consentUse"></p>
     <p data-text="consentStored"></p>
     <p id="status" role="status"></p>
-    <div class="actions">
+    <div class="actions" id="choice">
       <button id="agree" type="button" data-text="agree" hidden></button>
       <button id="decline" type="button" data-text="decline" hidden></button>
       <button id="withdraw" type="button" data-text="withdraw" hidden></button>
     </div>
     <p id="reload" data-text="reloadTabs" hidden></p>
+    <section id="notify" hidden>
+      <h2 data-text="notifyTitle"></h2>
+      <p data-text="notifyText"></p>
+      <p id="notifyStatus" role="status"></p>
+      <div class="actions">
+        <button id="notifyOn" type="button" data-text="notifyOn" hidden></button>
+        <button id="notifyOff" type="button" data-text="notifyOff" hidden></button>
+      </div>
+    </section>
     <p><a href="https://github.com/ayneg/ai-tab-unread/blob/main/PRIVACY.md" target="_blank" rel="noreferrer" data-text="privacyPolicy"></a></p>
     <script src="consent.js"></script>
   </body>

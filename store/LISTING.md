@@ -41,6 +41,9 @@ the real extension in real Chrome on demo pages with made-up titles.
 > Works with Claude Code on the web and Cursor Web Agents. Claude chat is
 > experimental.
 >
+> Optional: a desktop notification when a run ends while you are not looking.
+> Off unless you turn it on. It names only the service.
+>
 > Asks first: after installation a page explains what is examined, and the
 > extension does nothing until you agree. You can withdraw at any time from the
 > toolbar icon.
@@ -71,6 +74,9 @@ the real extension in real Chrome on demo pages with made-up titles.
 > 赤い点はタブを見るまで残り、見ると元のアイコンに戻ります。
 >
 > Claude Code（Web 版）と Cursor Web Agents で使えます。Claude チャットは試験的な対応です。
+>
+> 見ていない間に作業が終わったとき、デスクトップ通知でも知らせられます（任意、初期設定はオフ）。通知に出るのは
+> サービス名だけです。
 >
 > インストール後に、調べる情報を説明する画面が開きます。同意するまで何も調べません。同意はツールバーの
 > アイコンからいつでも取り消せます。
@@ -103,6 +109,11 @@ the real extension in real Chrome on demo pages with made-up titles.
 > shortened one-way hash of its id and a time, so that the dot can be restored
 > after a reload or restart. An entry is deleted when the conversation is viewed,
 > after 30 days, or when consent is withdrawn.
+
+**`notifications` justification** (optional permission)
+> Requested only when the user turns notifications on on the extension's page.
+> Shows a notification when a run has ended in a tab the user is not looking at.
+> It contains only the service name and a fixed sentence.
 
 **Remote code:** No. All code is in the package.
 
@@ -146,9 +157,9 @@ are true, because nothing leaves the browser.
 | Requirement | State |
 | --- | --- |
 | Narrow single purpose, clearly described | Met: one function |
-| Narrowest permissions | Met: `storage` for the consent choice and the unread entries, five match patterns on three hosts |
+| Narrowest permissions | Met: `storage` for the consent choice and the unread entries, `notifications` only on request, five match patterns on three hosts |
 | No remotely hosted code | Met: checked by `npm run package` |
-| Privacy fields, policy and behavior agree | Met: texts agree, policy for 1.0.4 must be on `main` before submission |
+| Privacy fields, policy and behavior agree | Met: texts agree, policy for 1.1.0 must be on `main` before submission |
 | Limited Use statement on a public page | Met: in `PRIVACY.md` |
 | Disclosure and consent in the product | Met since 1.0.2: consent page, off until agreed, can be withdrawn |
 | Accurate listing, no misleading claims or keyword spam | Unchecked services are labelled |

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { runWithConsent, type ConsentStore } from '../src/consent/consent.ts';
 import { mountConsentPage } from '../src/consent/page.ts';
+import type { NotificationSwitch } from '../src/notify/permission.ts';
 
 function fakeStore(initial?: boolean): ConsentStore & { value: boolean | undefined } {
   const listeners: ((agreed: boolean | undefined) => void)[] = [];
@@ -57,16 +58,39 @@ describe('runWithConsent', () => {
   });
 });
 
+/** `answer`: what the user says when Chrome asks. */
+function fakeSwitch(answer = true): NotificationSwitch & { on: boolean; asked: number } {
+  const listeners: (() => void)[] = [];
+  return {
+    on: false,
+    asked: 0,
+    isOn() {
+      return Promise.resolve(this.on);
+    },
+    turnOn() {
+      this.asked++;
+      this.on = answer;
+      return Promise.resolve();
+    },
+    turnOff() {
+      this.on = false;
+      for (const l of listeners) l();
+      return Promise.resolve();
+    },
+    onChange: (l) => void listeners.push(l),
+  };
+}
+
 const messages = (lang: string): Record<string, { message: string }> =>
   JSON.parse(readFileSync(`public/_locales/${lang}/messages.json`, 'utf8')) as Record<string, { message: string }>;
 
 describe('consent page', () => {
   const visible = (): string[] => ['agree', 'decline', 'withdraw'].filter((id) => !document.getElementById(id)?.hidden);
-  const mount = async (store: ConsentStore, lang = 'en'): Promise<void> => {
+  const mount = async (store: ConsentStore, lang = 'en', notifications = fakeSwitch()): Promise<void> => {
     const html = readFileSync('public/consent.html', 'utf8');
     document.body.innerHTML = /<body>([\s\S]*?)<script/.exec(html)?.[1] ?? '';
     const texts = messages(lang);
-    await mountConsentPage(document, store, { text: (k) => texts[k]?.message ?? '', language: lang });
+    await mountConsentPage(document, store, notifications, { text: (k) => texts[k]?.message ?? '', language: lang });
   };
   const click = async (id: string): Promise<void> => {
     document.getElementById(id)?.click();
@@ -96,6 +120,32 @@ describe('consent page', () => {
     await mount(store);
     await click('decline');
     expect([store.value, visible()]).toEqual([false, ['agree']]);
+  });
+
+  const hidden = (id: string): boolean => document.getElementById(id)?.hidden !== false;
+  const settle = (): Promise<void> => new Promise((r) => setTimeout(r));
+
+  it('notifications: offered only after consent, off and not asked for by themselves', async () => {
+    const store = fakeStore();
+    const notifications = fakeSwitch();
+    await mount(store, 'en', notifications);
+    expect(hidden('notify')).toBe(true);
+    await click('agree');
+    expect([hidden('notify'), hidden('notifyOn'), hidden('notifyOff')]).toEqual([false, false, true]);
+    expect([notifications.on, notifications.asked]).toEqual([false, 0]);
+  });
+
+  it.each([true, false])('notifications: the user answers %s', async (answer) => {
+    const store = fakeStore(true);
+    const notifications = fakeSwitch(answer);
+    await mount(store, 'en', notifications);
+    await click('notifyOn');
+    await settle();
+    expect([notifications.asked, hidden('notifyOn'), hidden('notifyOff')]).toEqual([1, answer, !answer]);
+    expect(store.value).toBe(true); // the dots do not depend on it
+    await click('notifyOff');
+    await settle();
+    expect([notifications.on, hidden('notifyOn')]).toEqual([false, false]);
   });
 
   it.each(['en', 'ja'])('has every text in %s', async (lang) => {
