@@ -302,6 +302,7 @@ async function scenarios(service, url) {
 
   await tab.activate();
   await until(tab.observed, 3000);
+  await sleep(SETTLE_MS); // it was loading a moment ago, and a hidden tab notices late
   await tab.js('void run(2500)');
   const win2 = await openTab('', true);
   await win2.activate();
