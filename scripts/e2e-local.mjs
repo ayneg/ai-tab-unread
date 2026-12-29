@@ -649,8 +649,11 @@ async function notifications() {
     await sleep(SETTLE_MS);
     await Promise.all([a, twin].map((t) => t.js('run(1500)')));
     check('notifications: the same end seen by two tabs -> one', (await count(3)) === 3);
+    await sleep(SETTLE_MS);
+    await twin.js('run(1500)');
+    check('notifications: the next run, seen by the second tab only, right after -> one more', (await count(4)) === 4);
     await b.js('run(1500)');
-    check('notifications: another conversation -> one more', (await count(4)) === 4);
+    check('notifications: another conversation -> one more', (await count(5)) === 5);
 
     const click = (n) => sw.js(`chrome.notifications.onClicked.dispatch('${n}')`);
     const last = (await log()).at(-1)[0];
@@ -658,7 +661,7 @@ async function notifications() {
     check('notifications: click -> goes to that tab, dot gone', (await until(async () => (await b.js('document.visibilityState')) === 'visible', 3000)) !== undefined && (await is(b, 'none')) !== undefined);
     await sleep(SETTLE_MS);
     await b.js('run(1500)');
-    check('notifications: watched end -> none', (await count(5)) === 4);
+    check('notifications: watched end -> none', (await count(6)) === 5);
     await front.activate();
     await b.js(`void history.pushState(null, '', '/code/other'); void out.appendChild(document.createElement('i'))`);
     await sleep(1500);
@@ -670,9 +673,18 @@ async function notifications() {
     await sleep(500);
     check('notifications: click after the tab was closed -> nothing happens', (await front.js('document.visibilityState')) === 'visible');
 
-    await page.choose('withdraw');
+    // The record of a completion is being written when the user withdraws.
+    await sleep(SETTLE_MS);
+    await sw.js(`{ const area = chrome.storage.session, set = area.set; area.set = async (x) => { globalThis.saving = true; await new Promise((r) => setTimeout(r, 1500)); await set.call(area, x); globalThis.saved = true; }; }`);
     await a.js('run(1500)');
-    check('notifications: consent withdrawn -> cleared, none any more', (await count(5)) === 4 && (await sw.js('chrome.notifications.getAll().then((all) => Object.keys(all).length)')) === 0);
+    await until(() => sw.js('globalThis.saving === true'), 6000);
+    await page.choose('withdraw');
+    const written = await until(() => sw.js('globalThis.saved === true'), 4000);
+    await sleep(500);
+    const kept = await sw.js('chrome.storage.session.get().then((s) => JSON.stringify(s))');
+    check('notifications: withdrawn while a record is being written -> nothing kept or shown', written !== undefined && kept === '{}' && (await log()).length === 5, `${written} ${kept}`);
+    await a.js('run(1500)');
+    check('notifications: consent withdrawn -> cleared, none any more', (await count(6)) === 5 && (await sw.js('chrome.notifications.getAll().then((all) => Object.keys(all).length)')) === 0);
     for (const t of [a, twin]) await t.close();
   });
   await front.close();

@@ -5,25 +5,25 @@
  * `storage.session`: in memory only, gone when the browser closes.
  */
 
-import { isCompleted, type IsOpen } from './messages.ts';
+import { isCompleted, type Completed, type IsOpen } from './messages.ts';
 
-/** A second tab of the same conversation can report the same completion this much later (hidden tabs are slowed down). */
+/** Another tab of the conversation can report the same run this much later (hidden tabs are slowed down). */
 export const TWIN_MS = 90_000;
 const MAX_RECORDS = 100;
 
 /** Last completion that was reported, per conversation. */
 interface LastReport {
-  /** Document and `seq`: the same completion, sent twice, has the same value. */
-  event: string;
   tabId: number;
+  /** When it was reported. */
   at: number;
+  /** When the run ended, as seen by that tab. */
+  endedAt: number;
   id?: string;
 }
 export type Records = Record<string, LastReport>;
 
 export interface Sender {
   tabId: number;
-  documentId: string;
   host: string;
 }
 
@@ -32,6 +32,8 @@ export interface NotifierDeps {
   allowed(): Promise<boolean>;
   load(): Promise<Records>;
   save(records: Records): Promise<void>;
+  /** Deletes the records. */
+  forget(): Promise<void>;
   show(notificationId: string, service: string): Promise<void>;
   clear(notificationId: string): Promise<void>;
   /** False if the tab is gone, or not one of ours any more. */
@@ -52,8 +54,16 @@ export class Notifier {
   onMessage(message: unknown, sender: Sender): Promise<void> {
     const service = SERVICES[sender.host];
     if (!service || !isCompleted(message)) return Promise.resolve();
-    const { id, seq } = message;
-    const result = this.queue.then(() => this.completed(id, `${sender.documentId}:${seq}`, sender.tabId, service));
+    return this.run(() => this.completed(message, sender.tabId, service));
+  }
+
+  /** After notifications were turned off or consent was withdrawn. Waits for a report in progress, which could save its record again. */
+  forget(): Promise<void> {
+    return this.run(() => this.deps.forget());
+  }
+
+  private run(operation: () => Promise<void>): Promise<void> {
+    const result = this.queue.then(operation);
     this.queue = result.catch(() => undefined);
     return result;
   }
@@ -69,20 +79,25 @@ export class Notifier {
     if (await this.deps.ask(tabId, { type: 'is-open', ...(latest.id === undefined ? {} : { id: latest.id }) })) await this.deps.focus(tabId);
   }
 
-  private async completed(id: string | undefined, event: string, tabId: number, service: string): Promise<void> {
+  private async completed({ id, startedAt, endedAt }: Completed, tabId: number, service: string): Promise<void> {
     const { deps } = this;
     if (!(await deps.allowed())) return;
     const records = await deps.load();
     const key = id ?? `${PREFIX}${tabId}`;
     const last = records[key];
     const now = deps.now();
-    if (last?.event === event) return; // sent twice
-    if (last && last.tabId !== tabId && now - last.at < TWIN_MS) return; // same completion, seen by a second tab
-    records[key] = { event, tabId, at: now, ...(id === undefined ? {} : { id }) };
+    // A conversation has one run at a time, so a run that started before the last
+    // one had ended is that same run, seen by a second tab or sent twice.
+    if (last && startedAt < last.endedAt && now - last.at < TWIN_MS) return;
+    records[key] = { tabId, at: now, endedAt, ...(id === undefined ? {} : { id }) };
     const newest = Object.entries(records).sort(([, a], [, b]) => b.at - a.at);
     await deps.save(Object.fromEntries(newest.slice(0, MAX_RECORDS)));
+    // Turned off or withdrawn meanwhile: the records may have been deleted just before they were saved.
+    if (!(await deps.allowed())) return deps.forget();
     const notificationId = `${PREFIX}${tabId}`;
     await deps.show(notificationId, service);
-    if (!(await deps.allowed())) await deps.clear(notificationId); // withdrawn meanwhile
+    if (await deps.allowed()) return;
+    await deps.forget();
+    await deps.clear(notificationId);
   }
 }

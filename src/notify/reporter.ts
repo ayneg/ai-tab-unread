@@ -10,10 +10,12 @@ import type { TabState } from '../core/state-machine.ts';
 import type { Completed } from './messages.ts';
 
 const DELAY_MS = 1000;
-type Seen = Pick<TabState, 'conversationKey' | 'observed' | 'unread' | 'eventSeq'>;
+type Seen = Pick<TabState, 'conversationKey' | 'observed' | 'unread' | 'eventSeq' | 'runtime' | 'since'>;
 
 export class CompletionReporter {
-  private last: Seen = { conversationKey: undefined, observed: false, unread: false, eventSeq: 0 };
+  private last: Seen = { conversationKey: undefined, observed: false, unread: false, eventSeq: 0, runtime: 'UNKNOWN', since: 0 };
+  private startedAt = 0;
+  private endedAt = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
@@ -22,9 +24,12 @@ export class CompletionReporter {
   ) {}
 
   /** Call with the state after every event. */
-  update({ conversationKey, observed, unread, eventSeq }: Seen): void {
+  update({ conversationKey, observed, unread, eventSeq, runtime, since }: Seen): void {
     const prev = this.last;
-    this.last = { conversationKey, observed, unread, eventSeq };
+    this.last = { conversationKey, observed, unread, eventSeq, runtime, since };
+    // The clock all tabs share, unlike `since`.
+    if (runtime === 'WORKING' && since !== prev.since) this.startedAt = Date.now();
+    if (eventSeq > prev.eventSeq) this.endedAt = Date.now();
     if (!unread) this.stop(); // viewed, or another conversation
     else if (eventSeq > prev.eventSeq && !observed) {
       this.stop();
@@ -44,9 +49,9 @@ export class CompletionReporter {
   }
 
   private async report(): Promise<void> {
-    const { eventSeq } = this.last;
+    const { startedAt, endedAt } = this;
     const id = await this.currentId();
     if (!this.last.unread) return;
-    await this.send({ type: 'completed', seq: eventSeq, ...(id === undefined ? {} : { id }) });
+    await this.send({ type: 'completed', startedAt, endedAt, ...(id === undefined ? {} : { id }) });
   }
 }

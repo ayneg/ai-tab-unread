@@ -42,7 +42,7 @@ below. It runs only inside tabs on `https://claude.ai/*`,
   shows only the service ("Claude", "Cursor" or "ChatGPT") and that a run has ended. Your
   system may keep it in its notification list. To report an ended run and to find
   the tab when you click, the tab passes the code described above, a tab number
-  and a counter to the extension's own background script, which keeps them in
+  and the times at which the run started and ended to the extension's own background script, which keeps them in
   memory until the browser closes or consent is withdrawn. Turning notifications
   off or withdrawing consent removes the permission and those shown.
 - **What it looks at, and why.** To tell whether the AI is working: whether a
@@ -98,7 +98,7 @@ account details.
   保存します。オフにするか同意を取り消すと、開いているすべてのタブですぐに停止し、権限を取り除きます。
 - **通知は任意です。** 拡張機能の画面でオンにし、Chrome の確認で許可するまで、通知は出ません。通知に表示するのは、
   サービス名（「Claude」「Cursor」「ChatGPT」）と、作業が終了したことだけです。OS の通知一覧に残ることがあります。
-  終了を知らせ、クリックしたときに元のタブを探すため、上記の符号、タブの番号、回数を、タブから拡張機能自身の
+  終了を知らせ、クリックしたときに元のタブを探すため、上記の符号、タブの番号、作業の開始と終了の時刻を、タブから拡張機能自身の
   バックグラウンド処理へ渡します。これらはメモリ上だけに置き、ブラウザを閉じるか同意を取り消すと消えます。通知を
   オフにするか同意を取り消すと、通知の権限と表示中の通知を取り除きます。
 - **調べるものと目的。** AI が作業中かどうかを判定するため、「停止」ボタンや「作業中」の目印の有無、`aria-busy` や

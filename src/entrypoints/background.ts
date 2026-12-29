@@ -21,7 +21,9 @@ const tidy = (): void => {
  */
 const cleanUp = async (): Promise<void> => {
   await tidyUnread();
-  if ((await chromeConsentStore.get()) === false) await Promise.all([chromeNotificationSwitch.turnOff(), chromeChatGptSwitch.turnOff()]);
+  if ((await chromeConsentStore.get()) !== false) return;
+  await notifier.forget();
+  await Promise.all([chromeNotificationSwitch.turnOff(), chromeChatGptSwitch.turnOff()]);
 };
 /** One after another, so that a registration is never made twice. */
 let syncing: Promise<void> = Promise.resolve();
@@ -50,6 +52,7 @@ const notifier = new Notifier({
   allowed: async () => (await chromeConsentStore.get()) === true && (await chromeNotificationSwitch.isOn()),
   load: async () => ((await chrome.storage.session.get(REPORTS))[REPORTS] ?? {}) as Records,
   save: (records) => chrome.storage.session.set({ [REPORTS]: records }),
+  forget: () => chrome.storage.session.remove(REPORTS),
   show: async (notificationId, service) => {
     await chrome.notifications.create(notificationId, {
       type: 'basic',
@@ -69,9 +72,9 @@ const notifier = new Notifier({
 
 chrome.runtime.onMessage.addListener((message: unknown, sender, respond) => {
   const tabId = sender.tab?.id;
-  if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || tabId === undefined || !sender.documentId || !sender.url) return;
+  if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || tabId === undefined || !sender.url) return;
   const done = (): void => respond();
-  void notifier.onMessage(message, { tabId, documentId: sender.documentId, host: new URL(sender.url).hostname }).then(done, done);
+  void notifier.onMessage(message, { tabId, host: new URL(sender.url).hostname }).then(done, done);
   return true; // answered later, which keeps the worker alive until then
 });
 
@@ -82,3 +85,6 @@ listen();
 chrome.permissions.onAdded.addListener(listen);
 chrome.permissions.onAdded.addListener(sync);
 chrome.permissions.onRemoved.addListener(sync);
+chrome.permissions.onRemoved.addListener(({ permissions }) => {
+  if (permissions?.includes('notifications')) void notifier.forget().catch(() => undefined);
+});

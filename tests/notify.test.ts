@@ -18,6 +18,7 @@ describe('CompletionReporter', () => {
   };
   const see = (s: 'IDLE' | 'WORKING' | 'UNKNOWN', key: string | undefined = 'k'): void => {
     at += 5000;
+    vi.advanceTimersByTime(5000);
     send({ type: 'observation', at, observation: { state: s, confidence: s === 'UNKNOWN' ? 'unknown' : 'observed', ...(key ? { conversationKey: key } : {}) } });
   };
   const run = (key?: string): void => {
@@ -36,13 +37,16 @@ describe('CompletionReporter', () => {
 
   it('one report per background completion, also while still red', async () => {
     run();
+    const endedAt = Date.now();
     await wait();
-    expect(sent).toEqual([{ type: 'completed', seq: 1, id: '#k' }]);
-    run();
+    expect(sent).toEqual([{ type: 'completed', startedAt: endedAt - 5000, endedAt, id: '#k' }]);
+    see('WORKING');
+    see('IDLE');
     await wait();
     see('IDLE'); // redraw
     await wait();
-    expect(sent.map((m) => m.seq)).toEqual([1, 2]);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]?.startedAt).toBeGreaterThan(endedAt);
   });
 
   it('none for a watched end, an unclear page, a restored dot or IDLE alone', async () => {
@@ -77,7 +81,7 @@ describe('CompletionReporter', () => {
     at += 5000;
     for (const s of ['IDLE', 'WORKING', 'IDLE'] as const) send({ type: 'observation', at: (at += 5000), observation: { state: s, confidence: 'observed' } });
     await wait();
-    expect(sent).toEqual([{ type: 'completed', seq: 1 }]);
+    expect(sent).toEqual([{ type: 'completed', startedAt: Date.now() - 1500, endedAt: Date.now() - 1500 }]);
     expect(await reporter.currentId()).toBeUndefined();
   });
 });
@@ -95,6 +99,7 @@ describe('Notifier', () => {
       allowed: vi.fn(() => Promise.resolve(true)),
       load: () => Promise.resolve(structuredClone(records)),
       save: (r) => Promise.resolve(void (records = r)),
+      forget: () => Promise.resolve(void (records = {})),
       show: (id, service) => Promise.resolve(void shown.push(`${id} ${service}`)),
       clear: vi.fn(() => Promise.resolve()),
       ask: (tabId, { id }) => Promise.resolve(open(tabId, id)),
@@ -102,64 +107,90 @@ describe('Notifier', () => {
       now: () => now,
     };
   });
-  /** A new Notifier each time: the worker may have been stopped in between. */
-  const report = (tabId: number, seq: number, id: string | undefined = A, host = 'claude.ai', documentId = `doc${tabId}`): Promise<void> =>
-    new Notifier(deps).onMessage({ type: 'completed', seq, ...(id ? { id } : {}) }, { tabId, documentId, host });
+  /** A run from `start` to `end`, in s. A new Notifier each time: the worker may have been stopped in between. */
+  const report = (tabId: number, [start, end]: [number, number], id: string | undefined = A, host = 'claude.ai', notifier = new Notifier(deps)): Promise<void> =>
+    notifier.onMessage({ type: 'completed', startedAt: start * 1000, endedAt: end * 1000, ...(id ? { id } : {}) }, { tabId, host });
 
   it('two completions -> two notifications; a repeated report -> none', async () => {
-    await report(1, 1);
-    await report(1, 1);
+    await report(1, [10, 20]);
+    await report(1, [10, 20]);
     expect(shown).toEqual(['tab-1 Claude']);
-    await report(1, 2);
+    await report(1, [21, 30]);
     expect(shown).toHaveLength(2);
   });
 
-  it('after a reload the count starts again: still a new completion', async () => {
-    await report(1, 1);
-    await report(1, 1, A, 'claude.ai', 'reloaded');
-    expect(shown).toHaveLength(2);
-  });
-
-  it('two tabs of one conversation -> once per completion, whichever is first', async () => {
+  it('two tabs of one conversation -> once per run, whichever is first and however late the other is', async () => {
     const notifier = new Notifier(deps);
-    const from = (tabId: number, seq: number): Promise<void> => notifier.onMessage({ type: 'completed', seq, id: A }, { tabId, documentId: `d${tabId}`, host: 'claude.ai' });
-    await Promise.all([from(1, 1), from(2, 1)]);
+    await Promise.all([report(1, [10, 20], A, 'claude.ai', notifier), report(2, [11, 21], A, 'claude.ai', notifier)]);
     expect(shown).toHaveLength(1);
+    await Promise.all([report(2, [30, 40], A, 'claude.ai', notifier), report(1, [31, 80], A, 'claude.ai', notifier)]);
+    expect(shown).toEqual(['tab-1 Claude', 'tab-2 Claude']);
+  });
+
+  it('two runs that end shortly after each other in different tabs -> two', async () => {
+    await report(1, [10, 20]);
+    now += 5000;
+    await report(2, [21, 25]);
+    expect(shown).toEqual(['tab-1 Claude', 'tab-2 Claude']);
+  });
+
+  it('a second tab that missed the gap between two runs is heard again after a while', async () => {
+    await report(1, [10, 20]);
     now += TWIN_MS;
-    await Promise.all([from(2, 2), from(1, 2)]);
+    await report(2, [11, 110]);
     expect(shown).toHaveLength(2);
   });
 
   it('other conversations are independent; services by host', async () => {
-    await report(1, 1, A);
-    await report(2, 1, B, 'www.cursor.com');
-    await report(3, 1, '');
+    await report(1, [10, 20], A);
+    await report(2, [10, 20], B, 'www.cursor.com');
+    await report(3, [10, 20], '');
     expect(shown).toEqual(['tab-1 Claude', 'tab-2 Cursor', 'tab-3 Claude']);
   });
 
   it('not allowed (consent or permission missing) -> nothing shown, nothing remembered', async () => {
     deps.allowed = () => Promise.resolve(false);
-    await report(1, 1);
+    await report(1, [10, 20]);
     expect([shown, records]).toEqual([[], {}]);
   });
 
   it('withdrawn while it is being shown -> removed again', async () => {
-    vi.mocked(deps.allowed).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
-    await report(1, 1);
+    vi.mocked(deps.allowed).mockResolvedValueOnce(true).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    await report(1, [10, 20]);
     expect(deps.clear).toHaveBeenCalledWith('tab-1');
+    expect(records).toEqual({});
+  });
+
+  it('withdrawn while the record is being saved -> nothing kept, nothing shown', async () => {
+    let agreed = true;
+    deps.allowed = () => Promise.resolve(agreed);
+    const { save } = deps;
+    deps.save = async (r) => {
+      agreed = false;
+      await deps.forget(); // the clean-up is faster
+      await save(r);
+    };
+    await report(1, [10, 20]);
+    expect([shown, records]).toEqual([[], {}]);
+  });
+
+  it('forget() waits for a report in progress', async () => {
+    const notifier = new Notifier(deps);
+    await Promise.all([report(1, [10, 20], A, 'claude.ai', notifier), notifier.forget()]);
+    expect([shown.length, records]).toEqual([1, {}]);
   });
 
   it('foreign or malformed messages are ignored', async () => {
-    await report(1, 1, A, 'example.com');
+    await report(1, [10, 20], A, 'example.com');
     const notifier = new Notifier(deps);
-    for (const m of [null, 'completed', { type: 'completed' }, { type: 'completed', seq: 1, id: 'https://claude.ai/x' }, { type: 'other', seq: 1 }])
-      await notifier.onMessage(m, { tabId: 1, documentId: 'd', host: 'claude.ai' });
+    for (const m of [null, 'completed', { type: 'completed' }, { type: 'completed', startedAt: 2, endedAt: 1 }, { type: 'completed', startedAt: 1, endedAt: 2, id: 'https://claude.ai/x' }, { type: 'other', startedAt: 1, endedAt: 2 }])
+      await notifier.onMessage(m, { tabId: 1, host: 'claude.ai' });
     expect(shown).toEqual([]);
-    expect([isCompleted({ type: 'completed', seq: 1, id: A }), isIsOpen({ type: 'is-open' }), isIsOpen({ type: 'is-open', id: 1 })]).toEqual([true, true, false]);
+    expect([isCompleted({ type: 'completed', startedAt: 1, endedAt: 2, id: A }), isIsOpen({ type: 'is-open' }), isIsOpen({ type: 'is-open', id: 1 })]).toEqual([true, true, false]);
   });
 
   it('a click goes to the tab only if the conversation is still open there', async () => {
-    await report(1, 1);
+    await report(1, [10, 20]);
     await new Notifier(deps).onClick('tab-1');
     expect(focused).toEqual([1]);
     open = (_, id) => id === B; // moved on, or closed

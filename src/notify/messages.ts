@@ -3,8 +3,9 @@
 /** Content script -> worker: this tab saw a run end while nobody was looking. */
 export interface Completed {
   type: 'completed';
-  /** `eventSeq` of the tab's state machine: tells a repeated report from a new completion. */
-  seq: number;
+  /** When this tab saw the run start and end, in ms: tells one run seen by two tabs from two runs. */
+  startedAt: number;
+  endedAt: number;
   id?: string;
 }
 
@@ -18,8 +19,8 @@ const isId = (value: unknown): boolean => value === undefined || (typeof value =
 const fields = (value: unknown): Record<string, unknown> => (typeof value === 'object' && value !== null ? { ...value } : {});
 
 export function isCompleted(value: unknown): value is Completed {
-  const { type, seq, id } = fields(value);
-  return type === 'completed' && Number.isInteger(seq) && isId(id);
+  const { type, startedAt, endedAt, id } = fields(value);
+  return type === 'completed' && Number.isInteger(startedAt) && Number.isInteger(endedAt) && Number(startedAt) <= Number(endedAt) && isId(id);
 }
 
 export function isIsOpen(value: unknown): value is IsOpen {
