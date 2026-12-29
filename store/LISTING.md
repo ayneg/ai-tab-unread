@@ -23,8 +23,8 @@ compare again before submitting:
 
 The short description comes from `public/_locales/`, which also makes the
 Japanese listing available. The screenshots show
-the real extension in real Chrome on demo pages with made-up titles. **They show
-the smaller dot from before 1.2.1: take them again before submitting.**
+the real extension in real Chrome on demo pages with made-up titles. They
+were taken with 1.2.1.
 
 ### Description (English)
 
