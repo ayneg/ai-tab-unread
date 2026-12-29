@@ -1,12 +1,12 @@
 # Status
 
-1.0.0 was released on GitHub on 2026-12-25. 1.0.1 added a Japanese description for the Chrome Web Store; its
-extension code is the same. 1.0.2 added the consent page the store policy asks for, 1.0.3 adds
-Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page and nothing is in the store yet.
-1.0.4 is a candidate: red dots are kept across reloads, restarts and updates.
-1.1.0 is a candidate on top of it: optional desktop notifications.
-1.2.0 is a candidate on top of that: ChatGPT, optional and experimental.
-1.2.1 is a candidate on top of that: a larger dot, everything set up with one button and one question from Chrome, and "!" on the toolbar icon until the user has answered.
+1.0.0 was released on GitHub on 2026-12-25.
+The next release is 1.2.1, built from `e44b71e`. It contains everything from the versions in between, which were not released:
+- 1.0.1: Japanese description for the Chrome Web Store. 1.0.2: the consent page the store policy asks for. 1.0.3: Cursor Projects.
+- 1.0.4: red dots are kept across reloads, restarts and updates. 1.1.0: optional desktop notifications. 1.2.0: ChatGPT, optional and experimental.
+- 1.2.1: a larger dot, setup with one button and one question from Chrome, and "!" on the toolbar icon until the user has answered.
+
+Nothing is in the Chrome Web Store yet.
 
 ## Verified
 - Claude Code on the web and Cursor Web Agents: the main scenario passed on the live sites with the release build
@@ -24,12 +24,10 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
 
 ## Not verified yet
 - ChatGPT: errors, voice, canvas, the English UI. Any page state other than the two recorded ones gives no dot.
-- 1.1.0 on the live sites and on a Mac. On artificial pages the release build passed with Chrome's own permission prompt
-  (deny, allow), a notification on screen and a click on it (Chromium on Linux); `npm run e2e:local` cannot answer the prompt
-  and uses a copy whose manifest grants the permission from the start.
-- 1.0.4 on the live sites. Restart, reload, duplicate tabs and withdrawal passed in real Chrome on artificial pages.
-  With Chrome's own session restore (Chromium on Linux, 10 unread background tabs) all 10 dots were back within 12 s without
-  opening a tab. Not known: the same with many tabs, little memory or Memory Saver, and on a Mac.
+- Restoring red dots with many tabs, little memory or Memory Saver. With Chrome's own session restore (Chromium on Linux, 10 unread background
+  tabs, artificial pages) all 10 were back within 12 s without opening a tab.
+- `npm run e2e:local` cannot answer Chrome's permission prompt and uses a copy whose manifest grants the permissions from the start. The prompt
+  itself was checked by hand.
 - 1.0.2 and 1.0.3 on the live sites, scenario by scenario. The markers for Claude and Cursor Web Agents are unchanged since `5daa535`; the
   start-up code is new in 1.0.2, Cursor Projects and the wait before its red dot in 1.0.3.
 - Cursor Projects: markers were recorded only while a child agent worked (Japanese UI). Not recorded: the page after
