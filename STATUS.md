@@ -1,10 +1,10 @@
 # Status
 
 1.0.0 was released on GitHub on 2026-12-25.
-The next release is 1.2.1, built from `e44b71e`. It contains everything from the versions in between, which were not released:
+The next release is 1.2.4, built from `a07d45b`. It contains everything from the versions in between, which were not released:
 - 1.0.1: Japanese description for the Chrome Web Store. 1.0.2: the consent page the store policy asks for. 1.0.3: Cursor Projects.
 - 1.0.4: red dots are kept across reloads, restarts and updates. 1.1.0: optional desktop notifications. 1.2.0: ChatGPT, optional and experimental.
-- 1.2.1: a larger dot, setup with one button and one question from Chrome, and "!" on the toolbar icon until the user has answered.
+- 1.2.1: a larger dot, setup with one button and one question from Chrome, and "!" on the toolbar icon until the user has answered. 1.2.2: a withdrawal is cleaned up even if the page closes at once. 1.2.3 and 1.2.4: five faults in notifications, found by independent checks.
 
 Nothing is in the Chrome Web Store yet.
 
@@ -23,6 +23,7 @@ Nothing is in the Chrome Web Store yet.
   Claude Code and Cursor, notifications, a restart of Chrome, turning ChatGPT off and withdrawing. One overall answer, not a log per scenario.
 
 ## Not verified yet
+- 1.2.2 to 1.2.4 by hand. They differ from 1.2.1 in the clean-up after a withdrawal and in how notifications tell two runs apart.
 - ChatGPT: errors, voice, canvas, the English UI. Any page state other than the two recorded ones gives no dot.
 - Restoring red dots with many tabs, little memory or Memory Saver. With Chrome's own session restore (Chromium on Linux, 10 unread background
   tabs, artificial pages) all 10 were back within 12 s without opening a tab.
@@ -68,6 +69,8 @@ Nothing is in the Chrome Web Store yet.
   The green dot goes away that much later too. Leaving the tab during the 5 s counts as having seen the end.
 
 ## Known limitations
+- ChatGPT: in one of about 30 conversations an older turn was still marked as running. If that happens to the last turn, the green dot would stay.
+- In a small window the boxes for ChatGPT and notifications can be below the fixed buttons; scroll to see them.
 - Two tabs of one conversation: if a hidden tab misses the gap between two runs that end within 90 s and only that tab reports the second end, there is no
   notification for it. If one tab gets the page's updates seconds late, one end can be announced twice.
 - If the system clock is set back, one end can be announced twice, or a run that ends soon after the last one not at all.
