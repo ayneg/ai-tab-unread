@@ -3,7 +3,7 @@
  *
  * VERIFICATION STATUS (2026-12-24): Claude Code Web and Cursor Web Agents
  * markers each come from one recorded live run; Claude chat's are UNVERIFIED
- * candidates. Cursor Projects: see the note at its adapter.
+ * candidates. Cursor Projects and ChatGPT: see the notes at their adapters.
  * Until the E2E checklist passes, these adapters must not be advertised as supported.
  * When no selector matches, adapters report UNKNOWN, which never produces an
  * unread mark (fail-safe).
@@ -95,7 +95,37 @@ export const cursorProjects = createDomAdapter({
   idleHoldMs: 5000,
 });
 
-export const SITE_ADAPTERS: readonly SiteAdapter[] = [claudeCode, claudeChat, cursorAgents, cursorProjects];
+const TURN_STATE = 'data-talvt-turn-state';
+/** /c/<id>, also inside a GPT or project: /g/<id>/c/<id>. Anything else after /c/ is not an id. */
+const chatGptId = (url: URL): string | undefined => /^(?:\/g\/[^/]+)?\/c\/([A-Za-z0-9_-]+)\/?$/.exec(url.pathname)?.[1];
+
+/**
+ * ChatGPT. Live page 2026-12-28/29 (Japanese UI): every answered turn in 18
+ * open conversations was "complete"; one recorded run, in a hidden tab, was
+ * "in_progress" from the first answer to the end without a gap. The names do
+ * not depend on the language. aria-busy is always present in the sidebar, so it
+ * must NOT be used. Its icons are links in the page and data:
+ * images load. Thinking, tools, stopping and errors are not recorded: any other
+ * value is UNKNOWN.
+ */
+export const chatGpt: SiteAdapter = {
+  id: 'chatgpt',
+  // The whole site, as it moves between pages without loading them. Codex, settings and the like read as UNKNOWN.
+  matches: (u) => u.hostname === 'chatgpt.com',
+  read(doc, url) {
+    const id = chatGptId(url);
+    const base = id === undefined ? {} : { conversationKey: `chatgpt:${id}` };
+    const turns = doc.querySelectorAll(`[${TURN_STATE}]`);
+    const last = turns[turns.length - 1]?.getAttribute(TURN_STATE);
+    if (last === 'in_progress') return { ...base, state: 'WORKING', confidence: 'observed' };
+    const startsChats = url.pathname === '/' || /^\/g\/[^/]+(?:\/project)?\/?$/.test(url.pathname);
+    const empty = last === undefined && startsChats && doc.querySelector('form [contenteditable="true"], form textarea') !== null;
+    if (last === 'complete' || empty) return { ...base, state: 'IDLE', confidence: 'observed' };
+    return { ...base, state: 'UNKNOWN', confidence: 'unknown' };
+  },
+};
+
+export const SITE_ADAPTERS: readonly SiteAdapter[] = [claudeCode, claudeChat, cursorAgents, cursorProjects, chatGpt];
 
 export function adapterFor(url: URL): SiteAdapter | undefined {
   return SITE_ADAPTERS.find((a) => a.matches(url));

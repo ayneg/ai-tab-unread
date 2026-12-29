@@ -33,7 +33,7 @@ export const chromeConsentStore: ConsentStore = {
  * Calls `start` once the user has agreed, and the function it returned as soon
  * as the agreement is withdrawn. Until then `start` is not called at all.
  */
-export async function runWithConsent(store: ConsentStore, start: () => () => void): Promise<void> {
+export async function runWithConsent(store: Pick<ConsentStore, 'get' | 'onChange'>, start: () => () => void): Promise<void> {
   let stop: (() => void) | undefined;
   let changed = false;
   const apply = (agreed: boolean | undefined): void => {

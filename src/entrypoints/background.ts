@@ -1,15 +1,25 @@
 /**
  * Opens the consent page after installation or an update if the user has not
  * chosen yet, or agreed to an older text. Deletes outdated unread entries.
- * Shows a notification for a completion, if the user has turned that on.
+ * Runs the content script on ChatGPT and shows a notification for a
+ * completion, each only if the user has turned that on.
  */
 
 import { chromeConsentStore } from '../consent/consent.ts';
 import { Notifier, type Records } from '../notify/notifier.ts';
 import { chromeNotificationSwitch } from '../notify/permission.ts';
+import { syncChatGpt } from '../sites/chatgpt.ts';
 import { tidyUnread } from '../unread/store.ts';
 
-const tidy = (): void => void tidyUnread().catch(() => undefined);
+const tidy = (): void => {
+  void tidyUnread().catch(() => undefined);
+  sync();
+};
+/** One after another, so that a registration is never made twice. */
+let syncing: Promise<void> = Promise.resolve();
+const sync = (): void => {
+  syncing = syncing.then(syncChatGpt).catch(() => undefined);
+};
 
 chrome.runtime.onStartup.addListener(tidy);
 chrome.runtime.onInstalled.addListener(({ reason }) => {
@@ -55,3 +65,5 @@ const onClicked = (notificationId: string): void => void notifier.onClick(notifi
 const listen = (): void => chrome.notifications?.onClicked.addListener(onClicked);
 listen();
 chrome.permissions.onAdded.addListener(listen);
+chrome.permissions.onAdded.addListener(sync);
+chrome.permissions.onRemoved.addListener(sync);

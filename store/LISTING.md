@@ -39,7 +39,7 @@ the real extension in real Chrome on demo pages with made-up titles.
 > The red dot stays until you view the tab. Then the original icon comes back.
 >
 > Works with Claude Code on the web and Cursor Web Agents. Claude chat is
-> experimental.
+> experimental. ChatGPT is optional and experimental: off unless you turn it on.
 >
 > Optional: a desktop notification when a run ends while you are not looking.
 > Off unless you turn it on. It names only the service.
@@ -48,7 +48,7 @@ the real extension in real Chrome on demo pages with made-up titles.
 > extension does nothing until you agree. You can withdraw at any time from the
 > toolbar icon.
 >
-> What it examines on Claude and Cursor pages: button labels, page attributes,
+> What it examines on these pages: button labels, page attributes,
 > the page address and the tab icon, only to show the dot. A button label can contain a conversation title. It does not read the
 > text of your conversations. Nothing is sent. Stored in your browser only:
 > your choice and, for each conversation with a red dot, a code made from its
@@ -57,8 +57,8 @@ the real extension in real Chrome on demo pages with made-up titles.
 >
 > If a site changes its page, the dots may stop working until an update.
 >
-> Unofficial. Not affiliated with, endorsed by or sponsored by Anthropic or
-> Anysphere.
+> Unofficial. Not affiliated with, endorsed by or sponsored by Anthropic,
+> Anysphere or OpenAI.
 
 ### 説明（日本語）
 
@@ -74,6 +74,7 @@ the real extension in real Chrome on demo pages with made-up titles.
 > 赤い点はタブを見るまで残り、見ると元のアイコンに戻ります。
 >
 > Claude Code（Web 版）と Cursor Web Agents で使えます。Claude チャットは試験的な対応です。
+> ChatGPT も任意で使えます（試験的、初期設定はオフ）。
 >
 > 見ていない間に作業が終わったとき、デスクトップ通知でも知らせられます（任意、初期設定はオフ）。通知に出るのは
 > サービス名だけです。
@@ -81,7 +82,7 @@ the real extension in real Chrome on demo pages with made-up titles.
 > インストール後に、調べる情報を説明する画面が開きます。同意するまで何も調べません。同意はツールバーの
 > アイコンからいつでも取り消せます。
 >
-> Claude と Cursor のページで調べるのは、ボタンのラベル、ページの属性、ページのアドレス、タブのアイコンです。
+> これらのページで調べるのは、ボタンのラベル、ページの属性、ページのアドレス、タブのアイコンです。
 > 点を表示するためだけに使います。ボタンのラベルには会話のタイトルが含まれることが
 > ありますが、会話の本文は読み取りません。データは送信しません。ブラウザの中にだけ、同意の選択と、
 > 赤い点が付いた会話ごとの符号（アドレスから作る、元に戻せないハッシュ）と時刻を保存し、再起動の後に
@@ -89,7 +90,7 @@ the real extension in real Chrome on demo pages with made-up titles.
 >
 > サイトの画面が変わると、更新するまで点が出なくなることがあります。
 >
-> 非公式のツールです。Anthropic、Anysphere とは関係ありません。
+> 非公式のツールです。Anthropic、Anysphere、OpenAI とは関係ありません。
 
 ## Privacy fields
 
@@ -114,6 +115,12 @@ the real extension in real Chrome on demo pages with made-up titles.
 > Requested only when the user turns notifications on on the extension's page.
 > Shows a notification when a run has ended in a tab the user is not looking at.
 > It contains only the service name and a fixed sentence.
+
+**`scripting` and `https://chatgpt.com/*` justification** (both optional)
+> Requested together, only when the user turns ChatGPT on on the extension's page.
+> `scripting` registers the extension's own packaged content script for
+> chatgpt.com, where it does the same as on the other pages. Turning ChatGPT off
+> or withdrawing consent stops it and removes both.
 
 **Remote code:** No. All code is in the package.
 
@@ -157,9 +164,9 @@ are true, because nothing leaves the browser.
 | Requirement | State |
 | --- | --- |
 | Narrow single purpose, clearly described | Met: one function |
-| Narrowest permissions | Met: `storage` for the consent choice and the unread entries, `notifications` only on request, five match patterns on three hosts |
+| Narrowest permissions | Met: `storage` for the consent choice and the unread entries, `notifications`, `scripting` and `chatgpt.com` only on request, five match patterns on three hosts |
 | No remotely hosted code | Met: checked by `npm run package` |
-| Privacy fields, policy and behavior agree | Met: texts agree, policy for 1.1.0 must be on `main` before submission |
+| Privacy fields, policy and behavior agree | Met: texts agree, policy for 1.2.0 must be on `main` before submission |
 | Limited Use statement on a public page | Met: in `PRIVACY.md` |
 | Disclosure and consent in the product | Met since 1.0.2: consent page, off until agreed, can be withdrawn |
 | Accurate listing, no misleading claims or keyword spam | Unchecked services are labelled |

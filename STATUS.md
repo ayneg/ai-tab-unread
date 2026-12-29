@@ -5,6 +5,7 @@ extension code is the same. 1.0.2 added the consent page the store policy asks f
 Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page and nothing is in the store yet.
 1.0.4 is a candidate: red dots are kept across reloads, restarts and updates.
 1.1.0 is a candidate on top of it: optional desktop notifications.
+1.2.0 is a candidate on top of that: ChatGPT, optional and experimental.
 
 ## Verified
 - Claude Code on the web and Cursor Web Agents: the main scenario passed on the live sites with the release build
@@ -15,6 +16,9 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
   results per scenario were not written down, so they are not counted as PASS in the log.
 
 ## Not verified yet
+- 1.2.0 on the live chatgpt.com. The markers were read there (Japanese UI): "complete" on every turn of 18 idle conversations, and in one
+  recorded run in a hidden tab "in_progress" from the first answer to the end. Not recorded: Thinking, tools, stopping, errors, voice, canvas, the English UI.
+  On artificial pages everything passed, and with Chrome's own permission prompt (Chromium on Linux).
 - 1.1.0 on the live sites and on a Mac. On artificial pages the release build passed with Chrome's own permission prompt
   (deny, allow), a notification on screen and a click on it (Chromium on Linux); `npm run e2e:local` cannot answer the prompt
   and uses a copy whose manifest grants the permission from the start.
@@ -41,8 +45,11 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
 - **Notifications: the optional permission is the switch.** No separate setting can disagree with it. The tab reports a completion
   1 s after it, if its red dot is still there, so one that is seen at once is not announced. The worker drops a repeated report, and one
   from another tab of the same conversation within 90 s. It keeps that in `storage.session`, as Chrome may stop it at any time.
+- **ChatGPT: the optional host permission is the switch**, so nobody is asked for more at an update. Chrome does not stop scripts in open
+  tabs when a permission goes, so the worker mirrors it into `storage.local`, which those scripts watch together with the consent.
+- **ChatGPT: only the last turn's state counts**, and only the two recorded values. Anything else is unknown: no dot.
 - **A click asks the tab first** whether the conversation is still open there. If not, or if the tab is gone or unloaded, nothing happens.
-- **The background worker** opens the consent page, deletes outdated entries and shows notifications. `document.visibilityState` and `document.hasFocus()` in the page are enough, so the
+- **The background worker** opens the consent page, deletes outdated entries, runs the script on ChatGPT and shows notifications. `document.visibilityState` and `document.hasFocus()` in the page are enough, so the
   `tabs` permission is not needed.
 - **Unread wins over working.** Red stays until the tab is viewed or the conversation in it changes.
 - **Guard against page loading.** A loading page can look busy. A run counts only if the page was idle for 2 s before
@@ -63,5 +70,5 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
 - A run that is cancelled while the tab is not viewed gets a red dot, like any other end.
 - "Needs approval" has no state of its own.
 - Opening an existing session from a start page and leaving while it loads could give a false dot.
-- A page whose security policy forbids `data:` images would hide the dot. Not the case on the two verified services.
+- A page whose security policy forbids `data:` images would hide the dot. Not the case on the two verified services and ChatGPT.
 - Claude chat matches English "Stop" labels only, and also accepts "Cancel" and "Interrupt".

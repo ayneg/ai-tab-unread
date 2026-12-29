@@ -1,19 +1,10 @@
-/**
- * The optional `notifications` permission is the on/off switch: there is no
- * separate setting that could disagree with it.
- */
+/** The optional `notifications` permission is the on/off switch for notifications. */
+
+import type { PermissionSwitch } from '../consent/permission-switch.ts';
 
 const NOTIFICATIONS: chrome.permissions.Permissions = { permissions: ['notifications'] };
 
-export interface NotificationSwitch {
-  isOn(): Promise<boolean>;
-  /** Asks the user. Must be called directly from a click. */
-  turnOn(): Promise<unknown>;
-  turnOff(): Promise<unknown>;
-  onChange(listener: () => void): void;
-}
-
-export const chromeNotificationSwitch: NotificationSwitch = {
+export const chromeNotificationSwitch: PermissionSwitch = {
   isOn: () => chrome.permissions.contains(NOTIFICATIONS),
   turnOn: () => chrome.permissions.request(NOTIFICATIONS),
   async turnOff() {

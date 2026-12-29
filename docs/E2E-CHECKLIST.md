@@ -115,6 +115,17 @@ page text, ids or full labels. `copy(aiTabUnreadReport())` copies the record;
 - [ ] Notifications for Chrome off in the system's settings → dots work.
 - [ ] Turn off, or withdraw consent → shown ones disappear, none any more. Agree again → notifications are off.
 
+## 1e. ChatGPT (1.2.0 and later)
+- [ ] After the update or agreeing, ChatGPT is off: a run there shows no dot, and Claude and Cursor work as before.
+- [ ] Turn on → Chrome asks for chatgpt.com. Deny → still off. Turn on again and allow → on. Reload the ChatGPT tab.
+- [ ] Short answer, long answer, Thinking, a run with tools (search, image): green from start to end without a gap, red in the background, gone when viewed.
+- [ ] Watched to the end → no red. Stop button pressed → green goes away. Error or lost connection → record what is shown.
+- [ ] New chat from the start page finishes in the background → red; reload → still red.
+- [ ] Switch to another conversation, a GPT, a project, settings and back → no dot that belongs elsewhere.
+- [ ] The same in English.
+- [ ] With notifications on: one that says "ChatGPT"; click → that tab.
+- [ ] Turn off with a dot showing → original icon at once, no dot for the next run. Restart Chrome → still off. Turn on, restart → still on.
+
 ## 2. Robustness
 - [ ] Open a tab while a run is already in progress → no mark at finish unless
       WORKING was observed by the extension (it is observed in this case:

@@ -47,11 +47,29 @@
   "reloadTabs": {
     "message": "Reload Claude and Cursor tabs that were open before the installation or an update."
   },
+  "chatgptTitle": {
+    "message": "ChatGPT (optional, experimental)"
+  },
+  "chatgptText": {
+    "message": "Also shows the dots on chatgpt.com. The same kinds of information are examined there, for the same purpose, and stored and deleted in the same way. Off unless you turn it on. Chrome asks for permission to read and change data on chatgpt.com."
+  },
+  "chatgptStatusOn": {
+    "message": "ChatGPT: on. Reload ChatGPT tabs that are already open."
+  },
+  "chatgptStatusOff": {
+    "message": "ChatGPT: off. Nothing is examined there."
+  },
+  "chatgptOn": {
+    "message": "Turn on for ChatGPT"
+  },
+  "chatgptOff": {
+    "message": "Turn off for ChatGPT"
+  },
   "notifyTitle": {
     "message": "Notification when finished (optional)"
   },
   "notifyText": {
-    "message": "Also shows a desktop notification when a run ends while you are not looking. It says only \"Claude\" or \"Cursor\" and that the run has ended, never a title or text from a conversation. Off unless you turn it on; the dots work either way. Chrome asks for permission."
+    "message": "Also shows a desktop notification when a run ends while you are not looking. It says only the name of the service and that the run has ended, never a title or text from a conversation. Off unless you turn it on; the dots work either way. Chrome asks for permission."
   },
   "notifyStatusOn": {
     "message": "Notifications: on. If none appear, check the notification settings of your system for Chrome."

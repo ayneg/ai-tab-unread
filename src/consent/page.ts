@@ -1,11 +1,11 @@
-import type { NotificationSwitch } from '../notify/permission.ts';
 import type { ConsentStore } from './consent.ts';
+import type { PermissionSwitch } from './permission-switch.ts';
 
 /** Fills in the texts and shows the current choice with the buttons that apply to it. */
 export async function mountConsentPage(
   doc: Document,
   store: ConsentStore,
-  notifications: NotificationSwitch,
+  options: Readonly<Record<'chatgpt' | 'notify', PermissionSwitch>>,
   i18n: { text: (key: string) => string; language: string },
 ): Promise<void> {
   doc.documentElement.lang = i18n.language;
@@ -22,7 +22,7 @@ export async function mountConsentPage(
     get('decline').hidden = choice !== undefined;
     get('withdraw').hidden = choice !== true;
     get('reload').hidden = choice !== true;
-    get('notify').hidden = choice !== true;
+    for (const name of Object.keys(options)) get(name).hidden = choice !== true;
   };
   const choose = (choice: boolean) => (): void => {
     void store.set(choice).then(() => show(choice));
@@ -32,18 +32,22 @@ export async function mountConsentPage(
   get('withdraw').addEventListener('click', choose(false));
   store.onChange(show);
 
-  const showNotifications = async (): Promise<void> => {
-    const on = await notifications.isOn().catch(() => false);
-    get('notifyStatus').textContent = i18n.text(on ? 'notifyStatusOn' : 'notifyStatusOff');
-    get('notifyOn').hidden = on;
-    get('notifyOff').hidden = !on;
+  /** Elements and texts of a switch are named after it: chatgpt, chatgptStatus, chatgptOn, chatgptOff. */
+  const mountSwitch = async (name: string, option: PermissionSwitch): Promise<void> => {
+    const showSwitch = async (): Promise<void> => {
+      const on = await option.isOn().catch(() => false);
+      get(`${name}Status`).textContent = i18n.text(`${name}Status${on ? 'On' : 'Off'}`);
+      get(`${name}On`).hidden = on;
+      get(`${name}Off`).hidden = !on;
+    };
+    const switchTo = (change: () => Promise<unknown>) => (): void => {
+      void change().catch(() => undefined).then(showSwitch);
+    };
+    get(`${name}On`).addEventListener('click', switchTo(() => option.turnOn()));
+    get(`${name}Off`).addEventListener('click', switchTo(() => option.turnOff()));
+    option.onChange(() => void showSwitch());
+    await showSwitch();
   };
-  const switchTo = (change: () => Promise<unknown>) => (): void => {
-    void change().catch(() => undefined).then(showNotifications);
-  };
-  get('notifyOn').addEventListener('click', switchTo(() => notifications.turnOn()));
-  get('notifyOff').addEventListener('click', switchTo(() => notifications.turnOff()));
-  notifications.onChange(() => void showNotifications());
-  await showNotifications();
+  for (const [name, option] of Object.entries(options)) await mountSwitch(name, option);
   show(await store.get().catch(() => undefined));
 }

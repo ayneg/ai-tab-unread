@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { adapterFor, claudeChat, claudeCode, cursorAgents, cursorProjects } from '../src/adapters/sites.ts';
+import { adapterFor, chatGpt, claudeChat, claudeCode, cursorAgents, cursorProjects } from '../src/adapters/sites.ts';
 import * as fx from './fixtures/dom.ts';
 
 const u = (s: string): URL => new URL(s);
@@ -33,6 +33,35 @@ describe('adapter routing', () => {
     expect(project('/projects/p1/bc-2')).toBe('cursor-project:p1');
     expect(project('/projects/newsletter')).toBe('cursor-project:newsletter');
     for (const path of ['/projects', '/projects/', '/projects/new', '/projects/join/x', '/projects/templates/x']) expect(project(path)).toBeUndefined();
+  });
+});
+
+describe('ChatGPT', () => {
+  const read = (path: string, ...states: string[]): string => {
+    // The sidebar is always busy.
+    set(`<nav><div aria-busy="true"></div></nav><main>${states.map((s) => `<div data-talvt-turn-state="${s}"></div>`).join('')}<form><div contenteditable="true"></div></form></main>`);
+    const o = chatGpt.read(document, u(`https://chatgpt.com${path}`));
+    return `${o.state} ${o.conversationKey ?? '-'}`;
+  };
+  it.each([
+    ['/c/a-1', ['complete', 'complete'], 'IDLE chatgpt:a-1'],
+    ['/c/a-1', ['complete', 'in_progress'], 'WORKING chatgpt:a-1'],
+    ['/c/a-1', ['in_progress', 'complete'], 'IDLE chatgpt:a-1'], // only the last turn can be running
+    ['/c/a-1', ['complete', 'something_new'], 'UNKNOWN chatgpt:a-1'],
+    ['/c/a-1', [], 'UNKNOWN chatgpt:a-1'], // still loading
+    ['/g/g-x/c/b2', ['complete'], 'IDLE chatgpt:b2'],
+    ['/c/WEB:1-2', ['in_progress'], 'WORKING -'], // not an id that tells conversations apart
+    ['/', [], 'IDLE -'],
+    ['/', ['in_progress'], 'WORKING -'],
+    ['/g/g-p-1/project', [], 'IDLE -'],
+    ['/codex', [], 'UNKNOWN -'],
+    ['/settings/usage', [], 'UNKNOWN -'],
+  ])('%s with turns %j -> %s', (path, states, expected) => {
+    expect(read(path, ...states)).toBe(expected);
+  });
+  it('only on chatgpt.com', () => {
+    expect(adapterFor(u('https://chatgpt.com/c/1'))?.id).toBe('chatgpt');
+    for (const s of ['https://chatgpt.com.evil.example/c/1', 'https://help.chatgpt.com/', 'https://openai.com/']) expect(adapterFor(u(s))).toBeUndefined();
   });
 });
 

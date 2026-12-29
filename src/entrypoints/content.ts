@@ -1,5 +1,6 @@
 /**
- * Content script for claude.ai, cursor.com/agents and cursor.com/projects.
+ * Content script for claude.ai, cursor.com/agents, cursor.com/projects and,
+ * if the user has turned it on, chatgpt.com.
  * No network requests. Reports completions to the extension's own worker. Nothing on the page, not even its
  * address, is looked at before the user has agreed (src/consent).
  */
@@ -12,6 +13,7 @@ import type { SiteAdapter } from '../core/types.ts';
 import { installDevDiagnostics } from '../dev/diagnostics.ts';
 import { isIsOpen } from '../notify/messages.ts';
 import { CompletionReporter } from '../notify/reporter.ts';
+import { chatGptConsent } from '../sites/chatgpt.ts';
 import { chromeUnreadStore } from '../unread/store.ts';
 import { UnreadSync } from '../unread/sync.ts';
 
@@ -76,4 +78,4 @@ function start(): () => void {
   return stop;
 }
 
-void runWithConsent(chromeConsentStore, start);
+void runWithConsent(location.hostname === 'chatgpt.com' ? chatGptConsent(chromeConsentStore) : chromeConsentStore, start);

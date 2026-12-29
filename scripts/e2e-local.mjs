@@ -3,7 +3,7 @@
 // interception, so no request reaches claude.ai or cursor.com and no account is
 // used. This verifies the extension plumbing, NOT the live-site selectors.
 //
-//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects persistence notifications]
+//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects persistence notifications chatgpt]
 //   npm run build:dev && npm run e2e:dev [-- ... render]
 //   CHROME_PATH=/path/to/chrome  browser binary (required unless a default exists)
 //   HEADFUL=1                    show the window
@@ -58,7 +58,18 @@ function agents(children, parent = '') {
   pill.innerHTML = children ? '<button data-component="agents-pill" aria-label="' + children + '">' + dots + '</button>' : '';
   ctl.innerHTML = parent ? '<button aria-label="' + parent + '">x</button>' : '';
 }
+// ChatGPT as recorded live on 2026-12-29: the last turn is in_progress, then
+// complete; the sidebar is always busy.
+const gpt = location.hostname === 'chatgpt.com';
+if (gpt) document.querySelector('main').insertAdjacentHTML('beforebegin', '<nav><i aria-busy="true"></i></nav>');
+if (gpt) pill.innerHTML = '<p data-talvt-turn-state="complete"></p>';
 function run(ms) {
+  if (gpt) {
+    const turn = pill.appendChild(document.createElement('p'));
+    turn.dataset.talvtTurnState = 'in_progress';
+    const t = setInterval(() => out.appendChild(document.createElement('i')), 50);
+    return new Promise((done) => setTimeout(() => { clearInterval(t); turn.dataset.talvtTurnState = 'complete'; done(); }, ms));
+  }
   if (code) return runCode(ms);
   ctl.innerHTML = '<button aria-label="' + (cursor ? '実行を停止' : 'Stop response') + '">x</button>';
   const t = setInterval(() => out.appendChild(document.createElement('i')), 50);
@@ -99,7 +110,7 @@ const SERVICES = {
 };
 const PROJECT = 'https://cursor.com/projects/fixture';
 // `render` needs the dev hook.
-const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', 'persistence', 'notifications', ...(dev ? ['render'] : [])];
+const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', 'persistence', 'notifications', 'chatgpt', ...(dev ? ['render'] : [])];
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const selected = all.filter((name) => only.length === 0 || only.includes(name));
 if (selected.length === 0) throw new Error(`Unknown part; use: ${all.join(', ')}`);
@@ -369,6 +380,7 @@ async function consentPage(id) {
     stored: () => tab.js('chrome.storage.local.get().then(JSON.stringify)'),
     entries: async () => Object.entries(JSON.parse(await tab.js('chrome.storage.local.get().then(JSON.stringify)'))).filter(([k]) => k !== 'consent'),
     put: (items) => tab.js(`chrome.storage.local.set(${JSON.stringify(items)})`),
+    remove: (key) => tab.js(`chrome.storage.local.remove('${key}')`),
     old: () => tab.js('chrome.storage.local.set({ consent: true })').then(() => sleep(200)),
     choose: async (button) => {
       await tab.js(`document.getElementById('${button}').click()`);
@@ -514,9 +526,68 @@ async function worker() {
 }
 
 /**
- * Notifications. Chrome's permission prompt cannot be answered from here, so
- * most of this uses a copy whose manifest grants the permission from the start;
- * the scripts are the same.
+ * Chrome's permission prompt cannot be answered from here. This loads a copy
+ * whose manifest grants the optional permissions from the start; the scripts
+ * are the same.
+ */
+async function withEverythingGranted(test) {
+  await send('Extensions.uninstall', { id });
+  const copy = mkdtempSync(join(tmpdir(), 'ai-tab-unread-granted-'));
+  cpSync(dist, copy, { recursive: true });
+  const manifest = JSON.parse(readFileSync(join(copy, 'manifest.json'), 'utf8'));
+  manifest.permissions.push(...manifest.optional_permissions);
+  manifest.host_permissions = manifest.optional_host_permissions;
+  delete manifest.optional_permissions;
+  delete manifest.optional_host_permissions;
+  writeFileSync(join(copy, 'manifest.json'), JSON.stringify(manifest));
+  try {
+    await load(copy);
+    const page = await consentPage(id);
+    await page.choose('agree');
+    await test(page);
+  } finally {
+    rmSync(copy, { recursive: true, force: true });
+  }
+}
+
+/** ChatGPT: nothing before it is turned on, then the same scenarios as the other services. */
+async function chatGpt() {
+  const url = 'https://chatgpt.com/c/fixture';
+  const front = await openTab();
+  const nothing = async (tab) => {
+    const seen = new Set();
+    void tab.js('run(1500)');
+    await until(async () => void seen.add(await tab.shown()), 5000);
+    return [...seen].join() === 'none';
+  };
+  let tab = await openTab(url, false, front);
+  await sleep(SETTLE_MS);
+  check('chatgpt: not turned on -> no dot', await nothing(tab));
+  await tab.close();
+  await withEverythingGranted(async (page) => {
+    await until(async () => (await page.stored()).includes('"chatgpt":1'), 3000);
+    await scenarios('chatgpt', url);
+    tab = await openTab('https://chatgpt.com/settings/x', false, front);
+    await tab.js(`pill.innerHTML = ''; void history.pushState(null, '', '/c/later')`);
+    await tab.js(`pill.innerHTML = '<p data-talvt-turn-state="complete"></p>'`);
+    await sleep(SETTLE_MS);
+    await tab.js('run(1500)');
+    check('chatgpt: opened on another page, then a conversation -> red', (await until(async () => (await tab.shown()) === 'unread', 5000)) !== undefined);
+    await page.remove('chatgpt');
+    check('chatgpt: turned off -> original icon at once', (await until(async () => (await tab.shown()) === 'none', 1500)) !== undefined);
+    check('chatgpt: turned off -> no dot for the next run', await nothing(tab));
+    const claude = await openTab('https://claude.ai/code/still', false, front);
+    await sleep(SETTLE_MS);
+    await claude.js('run(1500)');
+    check('chatgpt: turned off -> Claude works on', (await until(async () => (await claude.shown()) === 'unread', 5000)) !== undefined);
+    await claude.close();
+    await tab.close();
+  });
+  await front.close();
+}
+
+/**
+ * Notifications: off as shipped, then with the permission granted.
  */
 async function notifications() {
   const at = (path) => `https://claude.ai/code/${path}`;
@@ -533,17 +604,7 @@ async function notifications() {
   check('notifications: not turned on -> API absent, nothing kept', (await sw.js('chrome.storage.session.get().then((s) => typeof chrome.notifications + JSON.stringify(s))')) === 'undefined{}');
   await off.close();
 
-  await send('Extensions.uninstall', { id });
-  const copy = mkdtempSync(join(tmpdir(), 'ai-tab-unread-notify-'));
-  cpSync(dist, copy, { recursive: true });
-  const manifest = JSON.parse(readFileSync(join(copy, 'manifest.json'), 'utf8'));
-  manifest.permissions.push(...manifest.optional_permissions);
-  delete manifest.optional_permissions;
-  writeFileSync(join(copy, 'manifest.json'), JSON.stringify(manifest));
-  try {
-    await load(copy);
-    const page = await consentPage(id);
-    await page.choose('agree');
+  await withEverythingGranted(async (page) => {
     sw = await worker();
     // Every notification that is shown is written down.
     await sw.js(`globalThis.log = []; { const create = chrome.notifications.create; chrome.notifications.create = (id, o) => { log.push([id, o.title, o.message, Object.keys(o).sort().join()]); return create.call(chrome.notifications, id, o); }; }`);
@@ -596,9 +657,7 @@ async function notifications() {
     await a.js('run(1500)');
     check('notifications: consent withdrawn -> cleared, none any more', (await count(5)) === 4 && (await sw.js('chrome.notifications.getAll().then((all) => Object.keys(all).length)')) === 0);
     for (const t of [a, twin]) await t.close();
-  } finally {
-    rmSync(copy, { recursive: true, force: true });
-  }
+  });
   await front.close();
 }
 
@@ -644,9 +703,10 @@ try {
     else if (name === 'cursor-projects') await projects();
     else if (name === 'persistence') await persistence();
     else if (name === 'notifications') await notifications();
+    else if (name === 'chatgpt') await chatGpt();
     else await scenarios(name, SERVICES[name]);
   }
-  const extra = [...requested].filter((q) => !/^GET \/((chat|code|agents|projects)\/|icon\.svg$|favicon\.ico$)/.test(q));
+  const extra = [...requested].filter((q) => !/^GET \/((chat|code|agents|projects|c|settings)\/|icon\.svg$|favicon\.ico$)/.test(q));
   check('requests: only the page and its own icon', extra.length === 0, extra.join(', '));
 } finally {
   await quit(); // no child process may still write to the profile

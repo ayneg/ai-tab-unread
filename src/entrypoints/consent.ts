@@ -3,6 +3,7 @@
 import { chromeConsentStore } from '../consent/consent.ts';
 import { mountConsentPage } from '../consent/page.ts';
 import { chromeNotificationSwitch } from '../notify/permission.ts';
+import { chromeChatGptSwitch } from '../sites/chatgpt.ts';
 import { tidyUnread } from '../unread/store.ts';
 
 const store = {
@@ -11,10 +12,10 @@ const store = {
     await chromeConsentStore.set(agreed);
     if (agreed) return;
     await tidyUnread(); // deletes every entry
-    await chromeNotificationSwitch.turnOff();
+    await Promise.all([chromeNotificationSwitch.turnOff(), chromeChatGptSwitch.turnOff()]);
   },
 };
-void mountConsentPage(document, store, chromeNotificationSwitch, {
+void mountConsentPage(document, store, { chatgpt: chromeChatGptSwitch, notify: chromeNotificationSwitch }, {
   text: (key) => chrome.i18n.getMessage(key),
   language: chrome.i18n.getMessage('language'),
 });

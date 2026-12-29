@@ -25,6 +25,7 @@ site's original icon comes back.
 | Cursor Web Agents | `cursor.com/agents` | Main scenario checked on the live site, Japanese UI. English UI not checked yet |
 | Cursor Projects | `cursor.com/projects` | New in 1.0.3: green while the main agent or any of its workers runs. Reported working on the live site by the maintainer; details in the checklist |
 | Claude chat | rest of `claude.ai` | Experimental: not checked on the live site |
+| ChatGPT | `chatgpt.com` | New in 1.2.0, optional and experimental: off until you turn it on from the toolbar icon. Its page markers were recorded in one live run; the dots are not checked on the live site |
 
 "Main scenario" means: green while working, red after finishing in the
 background, gone when you return. Every check, with its date and Chrome
@@ -42,6 +43,7 @@ Requires Chrome 120 or later.
 3. Choose **Load unpacked** and select the unzipped folder.
 4. Version 1.0.2 and later: read the page that opens and choose **Agree and turn on**. The extension does nothing before that.
 5. Reload any Claude or Cursor tabs that were already open.
+6. For ChatGPT (1.2.0 and later), choose **Turn on for ChatGPT** on the same page, allow it in Chrome's prompt, and reload open ChatGPT tabs.
 
 To check the download, compare its SHA-256 with the `.sha256` file next to it:
 `shasum -a 256 ai-tab-unread-*.zip`.
@@ -73,7 +75,8 @@ Nothing is sent. The extension looks at a page only after you have agreed, and
 you can withdraw from the toolbar icon. Your choice, and a code (one-way hash) and time for each
 conversation with a red dot, are stored in this browser only; that is what the
 `storage` permission is for. The `notifications` permission is requested only if
-you turn notifications on. It only runs on the pages listed
+you turn notifications on, and access to `chatgpt.com` with the `scripting`
+permission only if you turn ChatGPT on. It only runs on the pages listed
 above, looks at interface markers such as a "Stop" button and does not read
 conversation text.
 Details: [PRIVACY.md](PRIVACY.md).
@@ -107,8 +110,8 @@ account names or conversation URLs in issues.
 
 ## License
 
-[MIT](LICENSE). Not affiliated with, endorsed by or sponsored by Anthropic or
-Anysphere. "Claude" and "Cursor" are trademarks of their respective owners.
+[MIT](LICENSE). Not affiliated with, endorsed by or sponsored by Anthropic,
+Anysphere or OpenAI. "Claude", "Cursor" and "ChatGPT" are trademarks of their respective owners.
 
 ---
 
@@ -135,6 +138,7 @@ AI のタブのアイコンに小さな点を付ける Chrome 拡張機能です
 | Cursor Web Agents | `cursor.com/agents` | 主要な動作を実際の画面で確認済み（日本語表示）。英語表示は未確認 |
 | Cursor Projects | `cursor.com/projects` | 1.0.3 で追加。親か子のエージェントが1つでも作業中なら緑。実際の画面で動作したと管理者が報告（詳細はチェックリスト） |
 | Claude チャット | 上記以外の `claude.ai` | 試験的。実際の画面では未確認 |
+| ChatGPT | `chatgpt.com` | 1.2.0 で追加。任意で試験的。ツールバーのアイコンからオンにするまで動かない。画面の目印は実際の応答1回で記録済み。点の動作は実際の画面では未確認 |
 
 「主要な動作」とは、作業中は緑、見ていない間に完了すると赤、タブに戻ると消える、の3つです。
 確認した日付と Chrome のバージョンは[チェックリスト（英語）](docs/E2E-CHECKLIST.md)にあります。
@@ -150,6 +154,7 @@ Chrome 120 以降が必要です。
 3. **パッケージ化されていない拡張機能を読み込む**を押し、展開したフォルダを選びます。
 4. 1.0.2 以降は、開いた画面を読み、**同意してオンにする**を押します。それまで拡張機能は何もしません。
 5. すでに開いている Claude と Cursor のタブを再読み込みします。
+6. ChatGPT でも使う場合（1.2.0 以降）は、同じ画面で **ChatGPT でもオンにする**を押し、Chrome の確認で許可してから、開いている ChatGPT のタブを再読み込みします。
 
 ダウンロードしたファイルは、`shasum -a 256 ai-tab-unread-*.zip` の結果を `.sha256` ファイルと比べて確認できます。
 
@@ -172,10 +177,10 @@ Chrome 120 以降が必要です。
 データは送信しません。ページを調べるのは同意した後だけで、同意はツールバーのアイコンから取り消せます。
 このブラウザの中に、この選択と、
 赤い点が付いた会話ごとの符号（元に戻せないハッシュ）と時刻を保存します。`storage` 権限はそのために使います。
-`notifications` 権限は、通知をオンにしたときだけ求めます。上の対象ページだけで動き、「停止」ボタンなどの
+`notifications` 権限は、通知をオンにしたときだけ求めます。`chatgpt.com` での動作と `scripting` 権限は、ChatGPT をオンにしたときだけ求めます。上の対象ページだけで動き、「停止」ボタンなどの
 画面上の目印を調べます。会話の本文は読み取りません。
 詳細は [PRIVACY.md](PRIVACY.md) をご覧ください。
 
 ### ライセンス
 
-[MIT](LICENSE)。Anthropic、Anysphere とは無関係の非公式ツールです。「Claude」「Cursor」は各社の商標です。
+[MIT](LICENSE)。Anthropic、Anysphere、OpenAI とは無関係の非公式ツールです。「Claude」「Cursor」「ChatGPT」は各社の商標です。

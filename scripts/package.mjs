@@ -32,15 +32,16 @@ if (manifest.version !== JSON.parse(text('package.json')).version) problems.push
 if (!/\([0-9a-f]{12}\)$/.test(manifest.version_name)) problems.push(`not built from a clean commit: ${manifest.version_name}`);
 if (/dev/i.test(manifest.name)) problems.push('development name');
 if (manifest.permissions?.join() !== 'storage') problems.push(`permissions: ${manifest.permissions}`);
-if (manifest.optional_permissions?.join() !== 'notifications') problems.push(`optional permissions: ${manifest.optional_permissions}`);
-for (const key of ['host_permissions', 'optional_host_permissions', 'externally_connectable', 'web_accessible_resources'])
+if (manifest.optional_permissions?.join() !== 'notifications,scripting') problems.push(`optional permissions: ${manifest.optional_permissions}`);
+if (manifest.optional_host_permissions?.join() !== 'https://chatgpt.com/*') problems.push(`optional hosts: ${manifest.optional_host_permissions}`);
+for (const key of ['host_permissions', 'externally_connectable', 'web_accessible_resources'])
   if (key in manifest) problems.push(`manifest has ${key}`);
 const banned = /ai-tab-unread-dev|blockedDataImages|\bconsole\.|\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|document\.cookie|localStorage|indexedDB|\beval\(|new Function/;
 // Every Chrome API each script may use.
 const NOTIFY = ['contains', 'request', 'remove', 'onAdded', 'onRemoved'].map((n) => `chrome.permissions.${n}`).concat(['create', 'clear', 'getAll'].map((n) => `chrome.notifications.${n}`), 'chrome.notifications?.onClicked');
 const APIS = {
   'content.js': ['chrome.runtime?.id', 'chrome.runtime.id', 'chrome.runtime.sendMessage', 'chrome.runtime.onMessage', 'chrome.runtime?.onMessage', 'chrome.storage.local'],
-  'background.js': ['chrome.runtime.onInstalled', 'chrome.runtime.onStartup', 'chrome.runtime.openOptionsPage', 'chrome.runtime.onMessage', 'chrome.runtime.id', 'chrome.runtime.getURL', 'chrome.i18n.getMessage', 'chrome.storage.local', 'chrome.storage.session', 'chrome.tabs.sendMessage', 'chrome.tabs.update', 'chrome.windows.update', ...NOTIFY],
+  'background.js': ['chrome.runtime.onInstalled', 'chrome.runtime.onStartup', 'chrome.runtime.openOptionsPage', 'chrome.runtime.onMessage', 'chrome.runtime.id', 'chrome.runtime.getURL', 'chrome.i18n.getMessage', 'chrome.storage.local', 'chrome.storage.session', 'chrome.tabs.sendMessage', 'chrome.tabs.update', 'chrome.windows.update', 'chrome.scripting.getRegisteredContentScripts', 'chrome.scripting.registerContentScripts', ...NOTIFY],
   'consent.js': ['chrome.i18n.getMessage', 'chrome.storage.local', 'chrome.storage.session', ...NOTIFY],
 };
 for (const [name, allowed] of Object.entries(APIS)) {

@@ -14,7 +14,7 @@
       li { margin: 6px 0; }
       #status { font-weight: 600; }
       h2 { font-size: 15px; margin: 0; }
-      #notify { border-top: 1px solid #8886; margin-top: 16px; padding-top: 16px; }
+      section { border-top: 1px solid #8886; margin-top: 16px; padding-top: 16px; }
       .actions { display: flex; flex-wrap: wrap; gap: 10px; }
       button { font: inherit; padding: 8px 14px; border: 1px solid #4458c7; border-radius: 8px; background: #4458c7; color: #fff; cursor: pointer; }
       button:focus-visible { outline: 3px solid #e5484d; outline-offset: 2px; }
@@ -41,6 +41,15 @@
       <button id="withdraw" type="button" data-text="withdraw" hidden></button>
     </div>
     <p id="reload" data-text="reloadTabs" hidden></p>
+    <section id="chatgpt" hidden>
+      <h2 data-text="chatgptTitle"></h2>
+      <p data-text="chatgptText"></p>
+      <p id="chatgptStatus" role="status"></p>
+      <div class="actions">
+        <button id="chatgptOn" type="button" data-text="chatgptOn" hidden></button>
+        <button id="chatgptOff" type="button" data-text="chatgptOff" hidden></button>
+      </div>
+    </section>
     <section id="notify" hidden>
       <h2 data-text="notifyTitle"></h2>
       <p data-text="notifyText"></p>

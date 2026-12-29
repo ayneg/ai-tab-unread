@@ -30,7 +30,7 @@ export interface ControllerOptions {
   onState?: (state: TabState, event: TabEvent) => void;
 }
 
-const ATTRIBUTE_FILTER = ['aria-label', 'aria-busy', 'data-is-streaming', 'disabled', 'contenteditable'];
+const ATTRIBUTE_FILTER = ['aria-label', 'aria-busy', 'data-is-streaming', 'data-talvt-turn-state', 'disabled', 'contenteditable'];
 
 export class TabController {
   private state: TabState;

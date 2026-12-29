@@ -40,7 +40,7 @@ export interface NotifierDeps {
   now(): number;
 }
 
-const SERVICES: Readonly<Record<string, string>> = { 'claude.ai': 'Claude', 'cursor.com': 'Cursor', 'www.cursor.com': 'Cursor' };
+const SERVICES: Readonly<Record<string, string>> = { 'claude.ai': 'Claude', 'cursor.com': 'Cursor', 'www.cursor.com': 'Cursor', 'chatgpt.com': 'ChatGPT' };
 const PREFIX = 'tab-';
 
 export class Notifier {
