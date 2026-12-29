@@ -377,6 +377,8 @@ async function consentPage(id) {
   if ((await until(visible, 3000)) === undefined) throw new Error('consent page did not load');
   return {
     visible,
+    /** Withdraws and leaves the page in the same moment, like a popup that closes. */
+    withdrawAndLeave: () => tab.js(`document.getElementById('withdraw').click(); location.href = 'about:blank'`),
     badge: () => tab.js('chrome.action.getBadgeText({})'),
     stored: () => tab.js('chrome.storage.local.get().then(JSON.stringify)'),
     entries: async () => Object.entries(JSON.parse(await tab.js('chrome.storage.local.get().then(JSON.stringify)'))).filter(([k]) => k !== 'consent'),
@@ -429,6 +431,15 @@ async function consent(id) {
   await other.activate();
   await tab.js('void run(1500)');
   check('consent: agreed again -> unread', (await becomes('unread', 8000)) !== undefined);
+  const leaving = await consentPage(id);
+  await page.put({ chatgpt: 1 });
+  const before = (await page.entries()).length;
+  await leaving.withdrawAndLeave();
+  check('consent: withdrawn, page closed at once -> everything deleted', before === 2 && (await until(async () => (await page.stored()) === '{"consent":false}', 2000)) !== undefined, await page.stored());
+  await page.choose('agree');
+  await sleep(SETTLE_MS);
+  await tab.js('void run(1500)');
+  await becomes('unread', 8000);
   await page.choose('withdraw');
   check('consent: withdrawn while unread -> original icon', (await becomes('none', 1000)) !== undefined);
 
