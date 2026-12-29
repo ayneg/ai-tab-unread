@@ -377,6 +377,7 @@ async function consentPage(id) {
   if ((await until(visible, 3000)) === undefined) throw new Error('consent page did not load');
   return {
     visible,
+    badge: () => tab.js('chrome.action.getBadgeText({})'),
     stored: () => tab.js('chrome.storage.local.get().then(JSON.stringify)'),
     entries: async () => Object.entries(JSON.parse(await tab.js('chrome.storage.local.get().then(JSON.stringify)'))).filter(([k]) => k !== 'consent'),
     put: (items) => tab.js(`chrome.storage.local.set(${JSON.stringify(items)})`),
@@ -396,6 +397,8 @@ async function consent(id) {
   const page = await consentPage(id);
   check('consent: both choices offered, nothing stored', (await page.visible()) === 'agree,decline' && (await page.stored()) === '{}');
 
+  check('consent: undecided -> "!" on the toolbar icon', (await until(async () => (await page.badge()) === '!', 2000)) !== undefined);
+
   const tab = await openTab(url);
   const seen = async (ms) => {
     const states = new Set();
@@ -407,6 +410,7 @@ async function consent(id) {
   check('consent: undecided -> a run changes nothing', (await seen(4000)) === 'none');
   await page.choose('decline');
   await tab.js('void run(2000)');
+  check('consent: declined -> no "!"', (await page.badge()) === '');
   check('consent: declined -> a run changes nothing', (await seen(4000)) === 'none' && (await page.stored()) === '{"consent":false}');
 
   const becomes = (name, ms) => until(async () => (await tab.shown()) === name, ms);
@@ -414,6 +418,8 @@ async function consent(id) {
   await sleep(SETTLE_MS);
   await tab.js('void run(6000)');
   check('consent: agreed -> works in the open tab', (await becomes('working', 3000)) !== undefined && (await page.stored()) === '{"consent":2}');
+  const color = await tab.js(`(async () => { const i = new Image(); i.src = document.querySelector('link[rel~=icon]').href; await new Promise((r) => (i.onload = r)); const c = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }).getContext('2d'); c.drawImage(i, 0, 0); return [[12, 21], [29, 21], [21, 12], [21, 29]].map(([x, y]) => c.getImageData(x, y, 1, 1).data.join()).join(' '); })()`);
+  check('consent: the dot is about two thirds of the icon', new Set(color.split(' ')).size === 1 && color.startsWith('48,164,108'), color);
   await page.choose('withdraw');
   check('consent: withdrawn during a run -> original icon', (await becomes('none', 1000)) !== undefined);
   check('consent: withdrawn -> the end of the run is not marked', (await seen(6000)) === 'none');

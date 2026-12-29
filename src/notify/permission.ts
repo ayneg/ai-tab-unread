@@ -5,8 +5,8 @@ import type { PermissionSwitch } from '../consent/permission-switch.ts';
 const NOTIFICATIONS: chrome.permissions.Permissions = { permissions: ['notifications'] };
 
 export const chromeNotificationSwitch: PermissionSwitch = {
+  needs: NOTIFICATIONS,
   isOn: () => chrome.permissions.contains(NOTIFICATIONS),
-  turnOn: () => chrome.permissions.request(NOTIFICATIONS),
   async turnOff() {
     // Remove what is on screen first: afterwards the API is gone.
     if (await chrome.permissions.contains(NOTIFICATIONS))

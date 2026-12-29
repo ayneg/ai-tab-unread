@@ -23,6 +23,8 @@ export const COLORS: Readonly<Record<Exclude<Indicator, 'none'>, string>> = {
 const ICON_SELECTOR = 'link[rel~="icon" i]';
 const OWN_ATTR = 'data-ai-tab-unread';
 const BADGE_SIZE = 32;
+/** About two thirds of the icon's width: larger hides which site it is. */
+const DOT_RADIUS = 10;
 const MANAGED = ['href', 'type', 'sizes'] as const;
 type Managed = (typeof MANAGED)[number];
 type Attrs = Record<Managed, string | null>;
@@ -211,7 +213,7 @@ export function createCanvasBadgeRenderer(doc: Document): BadgeRenderer {
     } catch {
       // fall through: draw the dot on an empty canvas
     }
-    const r = 7;
+    const r = DOT_RADIUS;
     ctx.beginPath();
     ctx.arc(size - r - 1, size - r - 1, r + 1.5, 0, Math.PI * 2);
     ctx.fillStyle = '#ffffff';

@@ -15,9 +15,15 @@
       #status { font-weight: 600; }
       h2 { font-size: 15px; margin: 0; }
       section { border-top: 1px solid #8886; margin-top: 16px; padding-top: 16px; }
+      section > :last-child { margin-bottom: 0; }
+      /* The answer is always in view, however small the window. */
+      #decision:has(#agree:not([hidden])) { position: sticky; bottom: 0; background: Canvas; padding-bottom: 12px; }
+      #status { margin-top: 0; }
+      label { display: flex; align-items: center; gap: 8px; font-weight: 600; cursor: pointer; }
+      input { width: 18px; height: 18px; margin: 0; accent-color: #4458c7; }
       .actions { display: flex; flex-wrap: wrap; gap: 10px; }
       button { font: inherit; padding: 8px 14px; border: 1px solid #4458c7; border-radius: 8px; background: #4458c7; color: #fff; cursor: pointer; }
-      button:focus-visible { outline: 3px solid #e5484d; outline-offset: 2px; }
+      button:focus-visible, input:focus-visible { outline: 3px solid #e5484d; outline-offset: 2px; }
       [hidden] { display: none; }
     </style>
   </head>
@@ -34,30 +40,38 @@
     </ul>
     <p data-text="consentUse"></p>
     <p data-text="consentStored"></p>
-    <p id="status" role="status"></p>
-    <div class="actions" id="choice">
-      <button id="agree" type="button" data-text="agree" hidden></button>
-      <button id="decline" type="button" data-text="decline" hidden></button>
-      <button id="withdraw" type="button" data-text="withdraw" hidden></button>
-    </div>
-    <p id="reload" data-text="reloadTabs" hidden></p>
-    <section id="chatgpt" hidden>
+    <section id="chatgpt">
       <h2 data-text="chatgptTitle"></h2>
       <p data-text="chatgptText"></p>
-      <p id="chatgptStatus" role="status"></p>
-      <div class="actions">
-        <button id="chatgptOn" type="button" data-text="chatgptOn" hidden></button>
-        <button id="chatgptOff" type="button" data-text="chatgptOff" hidden></button>
+      <label id="chatgptChoice" hidden><input id="chatgptBox" type="checkbox" /> <span data-text="chatgptChoose"></span></label>
+      <div id="chatgptSwitch" hidden>
+        <p id="chatgptStatus" role="status"></p>
+        <div class="actions">
+          <button id="chatgptOn" type="button" data-text="chatgptOn" hidden></button>
+          <button id="chatgptOff" type="button" data-text="chatgptOff" hidden></button>
+        </div>
       </div>
     </section>
-    <section id="notify" hidden>
+    <section id="notify">
       <h2 data-text="notifyTitle"></h2>
       <p data-text="notifyText"></p>
-      <p id="notifyStatus" role="status"></p>
-      <div class="actions">
-        <button id="notifyOn" type="button" data-text="notifyOn" hidden></button>
-        <button id="notifyOff" type="button" data-text="notifyOff" hidden></button>
+      <label id="notifyChoice" hidden><input id="notifyBox" type="checkbox" /> <span data-text="notifyChoose"></span></label>
+      <div id="notifySwitch" hidden>
+        <p id="notifyStatus" role="status"></p>
+        <div class="actions">
+          <button id="notifyOn" type="button" data-text="notifyOn" hidden></button>
+          <button id="notifyOff" type="button" data-text="notifyOff" hidden></button>
+        </div>
       </div>
+    </section>
+    <section id="decision">
+      <p id="status" role="status"></p>
+      <div class="actions" id="choice">
+        <button id="agree" type="button" data-text="agree" hidden></button>
+        <button id="decline" type="button" data-text="decline" hidden></button>
+        <button id="withdraw" type="button" data-text="withdraw" hidden></button>
+      </div>
+      <p id="reload" data-text="reloadTabs" hidden></p>
     </section>
     <p><a href="https://github.com/ayneg/ai-tab-unread/blob/main/PRIVACY.md" target="_blank" rel="noreferrer" data-text="privacyPolicy"></a></p>
     <script src="consent.js"></script>

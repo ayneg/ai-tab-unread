@@ -6,6 +6,7 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
 1.0.4 is a candidate: red dots are kept across reloads, restarts and updates.
 1.1.0 is a candidate on top of it: optional desktop notifications.
 1.2.0 is a candidate on top of that: ChatGPT, optional and experimental.
+1.2.1 is a candidate on top of that: a larger dot, everything set up with one button and one question from Chrome, and "!" on the toolbar icon until the user has answered.
 
 ## Verified
 - Claude Code on the web and Cursor Web Agents: the main scenario passed on the live sites with the release build
@@ -15,10 +16,12 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
 - 1.0.3 (`78618ad`): the maintainer reported on 2026-12-27 that the independent check and the live check passed. The
   results per scenario were not written down, so they are not counted as PASS in the log.
 
+- 1.2.0 (`0d86396`) on the live chatgpt.com, Chrome 159 on macOS 27.2, Japanese UI: the maintainer reported on 2026-12-29 that the dots work,
+  that green lasts through Thinking and a search, that the notification and the click on it work, and that a red dot came back after a restart of Chrome.
+
 ## Not verified yet
-- 1.2.0 on the live chatgpt.com. The markers were read there (Japanese UI): "complete" on every turn of 18 idle conversations, and in one
-  recorded run in a hidden tab "in_progress" from the first answer to the end. Not recorded: Thinking, tools, stopping, errors, voice, canvas, the English UI.
-  On artificial pages everything passed, and with Chrome's own permission prompt (Chromium on Linux).
+- 1.2.1 on the live sites and on a Mac. It passed on artificial pages, with Chrome's own prompt too (Chromium on Linux).
+- ChatGPT: stopping, errors, new chats, voice, canvas, the English UI. Any page state other than the two recorded ones gives no dot.
 - 1.1.0 on the live sites and on a Mac. On artificial pages the release build passed with Chrome's own permission prompt
   (deny, allow), a notification on screen and a click on it (Chromium on Linux); `npm run e2e:local` cannot answer the prompt
   and uses a copy whose manifest grants the permission from the start.
@@ -47,6 +50,8 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
   from another tab of the same conversation within 90 s. It keeps that in `storage.session`, as Chrome may stop it at any time.
 - **ChatGPT: the optional host permission is the switch**, so nobody is asked for more at an update. Chrome does not stop scripts in open
   tabs when a permission goes, so the worker mirrors it into `storage.local`, which those scripts watch together with the consent.
+- **Dot of 20 of the icon's 32 pixels** (14 before 1.2.1). Compared at tab size on light and dark: larger ones hide which site it is.
+- **One button.** ChatGPT and notifications are boxes on the consent page, not ticked in advance, and Chrome asks once for all of them. A refusal does not undo the consent.
 - **ChatGPT: only the last turn's state counts**, and only the two recorded values. Anything else is unknown: no dot.
 - **A click asks the tab first** whether the conversation is still open there. If not, or if the tab is gone or unloaded, nothing happens.
 - **The background worker** opens the consent page, deletes outdated entries, runs the script on ChatGPT and shows notifications. `document.visibilityState` and `document.hasFocus()` in the page are enough, so the

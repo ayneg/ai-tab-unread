@@ -59,18 +59,16 @@ describe('runWithConsent', () => {
 });
 
 /** `answer`: what the user says when Chrome asks. */
-function fakeSwitch(answer = true): PermissionSwitch & { on: boolean; asked: number } {
+type FakeSwitch = PermissionSwitch & { on: boolean; asked: number; answer: boolean };
+function fakeSwitch(answer = true): FakeSwitch {
   const listeners: (() => void)[] = [];
   return {
+    needs: {},
+    answer,
     on: false,
     asked: 0,
     isOn() {
       return Promise.resolve(this.on);
-    },
-    turnOn() {
-      this.asked++;
-      this.on = answer;
-      return Promise.resolve();
     },
     turnOff() {
       this.on = false;
@@ -86,11 +84,20 @@ const messages = (lang: string): Record<string, { message: string }> =>
 
 describe('consent page', () => {
   const visible = (): string[] => ['agree', 'decline', 'withdraw'].filter((id) => !document.getElementById(id)?.hidden);
+  let questions = 0;
   const mount = async (store: ConsentStore, lang = 'en', notifications = fakeSwitch(), chatgpt = fakeSwitch()): Promise<void> => {
+    questions = 0;
+    const ask = (needs: readonly PermissionSwitch['needs'][]): Promise<void> => {
+      questions++;
+      const asked = [notifications, chatgpt].filter((s) => needs.includes(s.needs));
+      for (const s of asked) s.asked++;
+      if (asked.every((s) => s.answer)) for (const s of asked) s.on = true;
+      return Promise.resolve();
+    };
     const html = readFileSync('public/consent.html', 'utf8');
     document.body.innerHTML = /<body>([\s\S]*?)<script/.exec(html)?.[1] ?? '';
     const texts = messages(lang);
-    await mountConsentPage(document, store, { chatgpt, notify: notifications }, { text: (k) => texts[k]?.message ?? '', language: lang });
+    await mountConsentPage(document, store, { chatgpt, notify: notifications }, ask, { text: (k) => texts[k]?.message ?? '', language: lang });
   };
   const click = async (id: string): Promise<void> => {
     document.getElementById(id)?.click();
@@ -125,13 +132,13 @@ describe('consent page', () => {
   const hidden = (id: string): boolean => document.getElementById(id)?.hidden !== false;
   const settle = (): Promise<void> => new Promise((r) => setTimeout(r));
 
-  it('notifications: offered only after consent, off and not asked for by themselves', async () => {
+  it('notifications: off after consent and not asked for by themselves', async () => {
     const store = fakeStore();
     const notifications = fakeSwitch();
     await mount(store, 'en', notifications);
-    expect(hidden('notify')).toBe(true);
+    expect([hidden('notifyChoice'), hidden('notifySwitch')]).toEqual([false, true]);
     await click('agree');
-    expect([hidden('notify'), hidden('notifyOn'), hidden('notifyOff')]).toEqual([false, false, true]);
+    expect([hidden('notifyChoice'), hidden('notifySwitch'), hidden('notifyOn'), hidden('notifyOff')]).toEqual([true, false, false, true]);
     expect([notifications.on, notifications.asked]).toEqual([false, 0]);
   });
 
@@ -151,10 +158,37 @@ describe('consent page', () => {
   it('ChatGPT and notifications are separate choices', async () => {
     const [notify, chatgpt] = [fakeSwitch(), fakeSwitch()];
     await mount(fakeStore(true), 'en', notify, chatgpt);
-    expect([hidden('chatgpt'), chatgpt.on, chatgpt.asked]).toEqual([false, false, 0]);
+    expect([hidden('chatgptSwitch'), chatgpt.on, chatgpt.asked]).toEqual([false, false, 0]);
     await click('chatgptOn');
     await settle();
     expect([chatgpt.on, notify.on, hidden('chatgptOff'), hidden('notifyOff')]).toEqual([true, false, false, true]);
+  });
+
+  const tick = (name: string): void => document.getElementById(`${name}Box`)?.click();
+  it.each([true, false])('both boxes ticked: agreeing asks once; the user answers %s', async (answer) => {
+    const store = fakeStore();
+    const [notify, chatgpt] = [fakeSwitch(answer), fakeSwitch(answer)];
+    await mount(store, 'en', notify, chatgpt);
+    tick('chatgpt');
+    tick('notify');
+    expect([questions, store.value]).toEqual([0, undefined]); // ticking alone does nothing
+    await click('agree');
+    await settle();
+    expect([questions, notify.on, chatgpt.on]).toEqual([1, answer, answer]);
+    expect([store.value, hidden('chatgptOn'), hidden('notifyOn')]).toEqual([true, answer, answer]);
+    await click('withdraw');
+    await click('agree'); // the old ticks are not used again
+    expect([questions, store.value]).toEqual([1, true]);
+  });
+
+  it('one box ticked: asks for that one only; declining asks for nothing', async () => {
+    const [notify, chatgpt] = [fakeSwitch(), fakeSwitch()];
+    await mount(fakeStore(), 'en', notify, chatgpt);
+    tick('chatgpt');
+    await click('decline');
+    expect(questions).toBe(0);
+    await click('agree');
+    expect([chatgpt.asked, notify.asked]).toEqual([1, 0]);
   });
 
   it.each(['en', 'ja'])('has every text in %s', async (lang) => {

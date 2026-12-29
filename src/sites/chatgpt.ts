@@ -30,8 +30,8 @@ export async function syncChatGpt(): Promise<void> {
 }
 
 export const chromeChatGptSwitch: PermissionSwitch = {
+  needs: ACCESS,
   isOn,
-  turnOn: () => chrome.permissions.request(ACCESS),
   async turnOff() {
     await chrome.storage.local.remove(KEY); // stops the open tabs at once
     return chrome.permissions.remove(ACCESS);

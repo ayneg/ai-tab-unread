@@ -126,6 +126,14 @@ page text, ids or full labels. `copy(aiTabUnreadReport())` copies the record;
 - [ ] With notifications on: one that says "ChatGPT"; click → that tab.
 - [ ] Turn off with a dot showing → original icon at once, no dot for the next run. Restart Chrome → still off. Turn on, restart → still on.
 
+## 1f. Setup and dot size (1.2.1 and later)
+- [ ] New installation → the page opens, "!" on the toolbar icon (pin it to see it), both buttons in view without scrolling.
+- [ ] Tick both boxes, agree → Chrome asks once, for chatgpt.com and notifications. Allow → everything on, "!" gone.
+- [ ] The same with "Deny" → agreed, both off, Claude and Cursor work.
+- [ ] Agree without a tick → no question. Close the page without an answer, restart Chrome → "!" is still there.
+- [ ] Update from 1.2.0 → not asked again, settings kept.
+- [ ] The larger dot is easy to see at the usual tab width, light and dark; the site's icon can still be recognized.
+
 ## 2. Robustness
 - [ ] Open a tab while a run is already in progress → no mark at finish unless
       WORKING was observed by the extension (it is observed in this case:

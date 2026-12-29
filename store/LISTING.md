@@ -23,7 +23,8 @@ compare again before submitting:
 
 The short description comes from `public/_locales/`, which also makes the
 Japanese listing available. The screenshots show
-the real extension in real Chrome on demo pages with made-up titles.
+the real extension in real Chrome on demo pages with made-up titles. **They show
+the smaller dot from before 1.2.1: take them again before submitting.**
 
 ### Description (English)
 
@@ -152,7 +153,8 @@ are true, because nothing leaves the browser.
 ## Notes for the reviewer
 
 > After installation a consent page opens. Choose "Agree and turn on"; until then
-> the extension does nothing. The same page opens from the toolbar icon, where
+> the extension does nothing. ChatGPT and notifications are optional boxes on that
+> page; Chrome asks for their permissions when you agree. The same page opens from the toolbar icon, where
 > consent can be withdrawn. To test the dot with a Claude account:
 > 1. Open https://claude.ai/code and start a task that runs for about a minute.
 > A green dot appears on the tab icon.

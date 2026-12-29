@@ -53,6 +53,9 @@
   "chatgptText": {
     "message": "chatgpt.com でも点を表示します。調べる情報の種類、目的、保存と削除の方法は上と同じです。オンにするまで動きません。オンにするとき、chatgpt.com のデータの読み取りと変更の許可を Chrome が確認します。"
   },
+  "chatgptChoose": {
+    "message": "ChatGPT でも使う"
+  },
   "chatgptStatusOn": {
     "message": "ChatGPT：オン。すでに開いている ChatGPT のタブは、再読み込みしてください。"
   },
@@ -70,6 +73,9 @@
   },
   "notifyText": {
     "message": "見ていない間に作業が終わったとき、デスクトップ通知でも知らせます。表示するのはサービス名と、終了したことだけで、会話のタイトルや本文は出しません。オンにするまで通知しません。点はどちらでも表示されます。オンにするとき、Chrome が許可を確認します。"
+  },
+  "notifyChoose": {
+    "message": "通知も使う"
   },
   "notifyStatusOn": {
     "message": "通知：オン。表示されないときは、OS の通知設定で Chrome を確認してください。"

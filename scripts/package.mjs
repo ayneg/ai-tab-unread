@@ -41,7 +41,7 @@ const banned = /ai-tab-unread-dev|blockedDataImages|\bconsole\.|\bfetch\(|XMLHtt
 const NOTIFY = ['contains', 'request', 'remove', 'onAdded', 'onRemoved'].map((n) => `chrome.permissions.${n}`).concat(['create', 'clear', 'getAll'].map((n) => `chrome.notifications.${n}`), 'chrome.notifications?.onClicked');
 const APIS = {
   'content.js': ['chrome.runtime?.id', 'chrome.runtime.id', 'chrome.runtime.sendMessage', 'chrome.runtime.onMessage', 'chrome.runtime?.onMessage', 'chrome.storage.local'],
-  'background.js': ['chrome.runtime.onInstalled', 'chrome.runtime.onStartup', 'chrome.runtime.openOptionsPage', 'chrome.runtime.onMessage', 'chrome.runtime.id', 'chrome.runtime.getURL', 'chrome.i18n.getMessage', 'chrome.storage.local', 'chrome.storage.session', 'chrome.tabs.sendMessage', 'chrome.tabs.update', 'chrome.windows.update', 'chrome.scripting.getRegisteredContentScripts', 'chrome.scripting.registerContentScripts', ...NOTIFY],
+  'background.js': ['chrome.runtime.onInstalled', 'chrome.runtime.onStartup', 'chrome.runtime.openOptionsPage', 'chrome.runtime.onMessage', 'chrome.runtime.id', 'chrome.runtime.getURL', 'chrome.i18n.getMessage', 'chrome.storage.local', 'chrome.storage.session', 'chrome.tabs.sendMessage', 'chrome.tabs.update', 'chrome.windows.update', 'chrome.scripting.getRegisteredContentScripts', 'chrome.scripting.registerContentScripts', 'chrome.action.setBadgeText', 'chrome.action.setBadgeBackgroundColor', ...NOTIFY],
   'consent.js': ['chrome.i18n.getMessage', 'chrome.storage.local', 'chrome.storage.session', ...NOTIFY],
 };
 for (const [name, allowed] of Object.entries(APIS)) {

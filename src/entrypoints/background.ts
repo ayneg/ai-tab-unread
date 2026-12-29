@@ -1,6 +1,6 @@
 /**
  * Opens the consent page after installation or an update if the user has not
- * chosen yet, or agreed to an older text. Deletes outdated unread entries.
+ * chosen yet, or agreed to an older text, and marks the toolbar icon until then. Deletes outdated unread entries.
  * Runs the content script on ChatGPT and shows a notification for a
  * completion, each only if the user has turned that on.
  */
@@ -29,6 +29,12 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
     if (choice === undefined) return chrome.runtime.openOptionsPage();
   });
 });
+
+/** Without an answer nothing works, which is easy to miss once the page is closed. */
+const remind = (choice: boolean | undefined): void => void chrome.action.setBadgeText({ text: choice === undefined ? '!' : '' });
+void chrome.action.setBadgeBackgroundColor({ color: '#f5a524' });
+void chromeConsentStore.get().then(remind); // Chrome forgets the badge when it closes
+chromeConsentStore.onChange(remind);
 
 const REPORTS = 'reports';
 const notifier = new Notifier({
