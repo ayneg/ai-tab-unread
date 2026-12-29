@@ -18,10 +18,12 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
 
 - 1.2.0 (`0d86396`) on the live chatgpt.com, Chrome 159 on macOS 27.2, Japanese UI: the maintainer reported on 2026-12-29 that the dots work,
   that green lasts through Thinking and a search, that the notification and the click on it work, and that a red dot came back after a restart of Chrome.
+- 1.2.1 (`e44b71e`), Chrome 159 on macOS 27.2, Japanese UI: the maintainer reported on 2026-12-29 that all twelve live checks went as expected:
+  setup with one question from Chrome, the dot's size, ChatGPT (background, watched, stopped, new chat, two tabs, moving between pages),
+  Claude Code and Cursor, notifications, a restart of Chrome, turning ChatGPT off and withdrawing. One overall answer, not a log per scenario.
 
 ## Not verified yet
-- 1.2.1 on the live sites and on a Mac. It passed on artificial pages, with Chrome's own prompt too (Chromium on Linux).
-- ChatGPT: stopping, errors, new chats, voice, canvas, the English UI. Any page state other than the two recorded ones gives no dot.
+- ChatGPT: errors, voice, canvas, the English UI. Any page state other than the two recorded ones gives no dot.
 - 1.1.0 on the live sites and on a Mac. On artificial pages the release build passed with Chrome's own permission prompt
   (deny, allow), a notification on screen and a click on it (Chromium on Linux); `npm run e2e:local` cannot answer the prompt
   and uses a copy whose manifest grants the permission from the start.
