@@ -86,9 +86,10 @@ export class Notifier {
     const key = id ?? `${PREFIX}${tabId}`;
     const last = records[key];
     const now = deps.now();
+    if (last?.endedAt === endedAt) return; // sent twice
     // Only the times of the runs count, not when the report arrives. (An end in the future: the clock was set back.)
     if (last && last.endedAt <= now) {
-      if (endedAt <= last.endedAt) return; // sent twice, or an older run
+      if (endedAt <= last.endedAt) return; // an older run
       // A conversation has one run at a time, so one that started before the last had ended is the same, seen by a second tab.
       if (startedAt < last.endedAt && endedAt - last.endedAt < TWIN_MS) return;
     }

@@ -15,6 +15,8 @@ type Seen = Pick<TabState, 'conversationKey' | 'observed' | 'unread' | 'eventSeq
 export class CompletionReporter {
   private last: Seen = { conversationKey: undefined, observed: false, unread: false, eventSeq: 0, runtime: 'UNKNOWN', since: 0 };
   private startedAt = 0;
+  /** The same moment on a clock that nobody can set. It may stand still while the computer sleeps. */
+  private started = 0;
   /** One per completion: the next run may start, or even end, before the last one is reported. */
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
@@ -28,10 +30,12 @@ export class CompletionReporter {
     const prev = this.last;
     this.last = { conversationKey, observed, unread, eventSeq, runtime, since };
     // The clock all tabs share, unlike `since`.
-    if (runtime === 'WORKING' && since !== prev.since) this.startedAt = Date.now();
+    if (runtime === 'WORKING' && since !== prev.since) [this.startedAt, this.started] = [Date.now(), performance.now()];
     if (!unread) this.stop(); // viewed, or another conversation
     else if (eventSeq > prev.eventSeq && !observed) {
-      const times = { startedAt: this.startedAt, endedAt: Date.now() };
+      const endedAt = Date.now();
+      // The clock may have been set back during the run.
+      const times = { startedAt: Math.min(this.startedAt, endedAt - Math.round(performance.now() - this.started)), endedAt };
       const timer = setTimeout(() => {
         this.timers.delete(timer);
         void this.report(times).catch(() => undefined);

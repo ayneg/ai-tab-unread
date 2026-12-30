@@ -63,6 +63,28 @@ class Tab {
 }
 
 describe('unread marks across reloads', () => {
+  it.each(['idOf', 'add'] as const)('consent withdrawn during %s, and given again -> the old mark is not kept', async (step) => {
+    const store = memoryStore();
+    const original = store[step];
+    let go: () => void = () => undefined;
+    const waiting = new Promise<void>((r) => (go = r));
+    const tab = new Tab(store, 'a');
+    await flush();
+    store[step] = (async (value: string) => {
+      await waiting;
+      return original(value);
+    }) as typeof original & UnreadStore['idOf'] & UnreadStore['add'];
+    tab.finishRun();
+    await flush();
+    tab.sync.stop();
+    store[step] = original as never;
+    const again = new Tab(store, 'a'); // consent given again
+    go();
+    await flush();
+    expect([...store.entries]).toEqual([]);
+    expect(again.state.unread).toBe(false);
+  });
+
   it('background completion is stored and restored once, without a new completion', async () => {
     const store = memoryStore();
     const tab = new Tab(store, 'a');
@@ -255,7 +277,7 @@ describe('chrome storage', () => {
     await chromeUnreadStore.add('x');
     expect(entries()).toEqual([]);
     data['unread:y'] = Date.now();
-    await tidyUnread();
+    await tidyUnread(false);
     expect(entries()).toEqual([]);
   });
 
@@ -266,7 +288,7 @@ describe('chrome storage', () => {
     bad.forEach((value, i) => (data[`unread:${i}`] = value));
     data['unread:ok'] = now - 1000;
     expect(await chromeUnreadStore.has('0')).toBe(false);
-    await tidyUnread();
+    await tidyUnread(true);
     expect(entries()).toEqual(['unread:ok']);
     expect(data.consent).toBe(2);
   });

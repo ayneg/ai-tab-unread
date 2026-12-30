@@ -44,7 +44,7 @@ export class UnreadSync {
     if (observed) {
       if (opened || !prev.observed) this.run(conversationKey, (id) => this.store.remove(id));
     } else if (unread) {
-      if (opened || !prev.unread) this.run(conversationKey, (id) => this.store.add(id));
+      if (opened || !prev.unread) this.run(conversationKey, (id) => this.add(id));
     } else if (opened) {
       const epoch = this.epoch;
       this.run(conversationKey, async (id) => {
@@ -53,7 +53,7 @@ export class UnreadSync {
     }
   }
 
-  /** Leaves the entries alone: a tab that stops has not been viewed. */
+  /** Leaves existing entries alone: a tab that stops has not been viewed. */
   stop(): void {
     this.stopped = true;
     try {
@@ -79,11 +79,18 @@ export class UnreadSync {
     this.mark(unread);
   }
 
+  private async add(id: string): Promise<void> {
+    await this.store.add(id);
+    // Consent was withdrawn while it was being written, and may have been given again since.
+    if (this.stopped) await this.store.remove(id);
+  }
+
   private run(conversationKey: string, operation: (id: string) => Promise<void>): void {
     this.queue = this.queue
       .then(async () => {
         if (this.stopped) return;
         const id = await this.store.idOf(conversationKey);
+        if (this.stopped) return; // also if consent has been given again since: that is another UnreadSync
         if (conversationKey === this.last.conversationKey) this.id = id;
         await operation(id);
       })

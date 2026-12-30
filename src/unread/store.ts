@@ -53,8 +53,7 @@ export const chromeUnreadStore: UnreadStore = {
 };
 
 /** Deletes old and damaged entries, or all of them when there is no consent. */
-export async function tidyUnread(): Promise<void> {
-  const agreed = (await chromeConsentStore.get()) === true;
+export async function tidyUnread(agreed: boolean): Promise<void> {
   const now = Date.now();
   const stale = Object.entries(await chrome.storage.local.get(null))
     .filter(([key, value]) => key.startsWith(PREFIX) && !(agreed && isCurrent(value, now)))

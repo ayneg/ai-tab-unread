@@ -70,6 +70,7 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
 ## Known limitations
 - Two tabs of one conversation: if a hidden tab misses the gap between two runs that end within 90 s and only that tab reports the second end, there is no
   notification for it. If one tab gets the page's updates seconds late, one end can be announced twice.
+- If the system clock is set back, one end can be announced twice, or a run that ends soon after the last one not at all.
 - Runs of one conversation in one tab share a notification: a new one takes the place of the last.
 - A notification stays in the system's list after the conversation has been viewed; only turning notifications off or withdrawing removes it.
 - A conversation watched to its end in one tab can turn red if a second, hidden tab of it notices the end only after the user has left.

@@ -285,7 +285,7 @@ async function scenarios(service, url) {
     const now = await tab.shown();
     if (seen.at(-1) !== now) seen.push(now);
     return now === 'unread';
-  }, 10_000);
+  }, 30_000); // Chrome slows hidden tabs down, more so on a busy computer
   check(`${service}: completion in background -> unread (red)`, ms !== undefined, `${ms} ms after switching; run was 2500 ms`);
   check(`${service}: no red before the end, green while working`, seen.slice(-2).join() === 'working,unread', seen.join(' > '));
   await hold();
@@ -389,6 +389,8 @@ async function consentPage(id) {
     visible,
     /** Withdraws and leaves the page in the same moment, like a popup that closes. */
     withdrawAndLeave: () => tab.js(`document.getElementById('withdraw').click(); location.href = 'about:blank'`),
+    /** Withdraws and agrees again as fast as Chrome can. */
+    flip: () => tab.js(`Promise.all([chrome.storage.local.set({ consent: false }), chrome.storage.local.set({ consent: 2 })]).then(() => undefined)`),
     badge: () => tab.js('chrome.action.getBadgeText({})'),
     stored: () => tab.js('chrome.storage.local.get().then(JSON.stringify)'),
     entries: async () => Object.entries(JSON.parse(await tab.js('chrome.storage.local.get().then(JSON.stringify)'))).filter(([k]) => k !== 'consent'),
@@ -452,6 +454,17 @@ async function consent(id) {
   await becomes('unread', 8000);
   await page.choose('withdraw');
   check('consent: withdrawn while unread -> original icon', (await becomes('none', 1000)) !== undefined);
+
+  // Withdrawn and given again at once, without a pause for the clean-up.
+  await page.choose('agree');
+  await sleep(SETTLE_MS);
+  await tab.js('void run(1500)');
+  await becomes('unread', 8000);
+  const marked = (await page.entries()).length;
+  await page.flip();
+  await sleep(1500);
+  check('consent: withdrawn and given again at once -> old mark deleted, on again', marked === 1 && (await page.stored()) === '{"consent":2}' && (await tab.shown()) === 'none', `${marked} ${await page.stored()}`);
+  await page.choose('withdraw');
 
   await page.choose('agree');
   await sleep(SETTLE_MS);

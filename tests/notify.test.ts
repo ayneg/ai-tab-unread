@@ -61,6 +61,15 @@ describe('CompletionReporter', () => {
     expect(sent.map((m) => [m.startedAt, m.endedAt])).toEqual([times.slice(0, 2), times.slice(2, 4)]);
   });
 
+  it('the clock is set back during the run -> still a valid report', async () => {
+    see('WORKING');
+    vi.setSystemTime(Date.now() - 3_600_000);
+    see('IDLE');
+    await wait();
+    expect(sent.map((m) => m.endedAt - m.startedAt)).toEqual([5000]);
+    expect(sent.every((m) => isCompleted({ ...m, id: A }))).toBe(true);
+  });
+
   it('none for a watched end, an unclear page, a restored dot or IDLE alone', async () => {
     send({ type: 'visibility', observed: true });
     run();
@@ -167,6 +176,8 @@ describe('Notifier', () => {
   it('the clock was set back -> runs are announced', async () => {
     await report(1, [10, 20]);
     now = 15_000;
+    await report(1, [10, 20]); // the old report again
+    expect(shown).toHaveLength(1);
     await report(1, [12, 14]);
     expect(shown).toHaveLength(2);
   });

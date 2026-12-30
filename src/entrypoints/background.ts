@@ -12,16 +12,18 @@ import { chromeChatGptSwitch, syncChatGpt } from '../sites/chatgpt.ts';
 import { tidyUnread } from '../unread/store.ts';
 
 const tidy = (): void => {
-  void cleanUp().catch(() => undefined);
+  void chromeConsentStore.get().then(cleanUp).catch(() => undefined);
   sync();
 };
 /**
  * Deletes what must not be kept; after a withdrawal also the permissions. Done
  * here and not on the consent page, which may be closed right after the click.
+ * `choice` is the one that was just made: reading it again could find a newer
+ * agreement, and what belongs to the old one would stay.
  */
-const cleanUp = async (): Promise<void> => {
-  await tidyUnread();
-  if ((await chromeConsentStore.get()) !== false) return;
+const cleanUp = async (choice: boolean | undefined): Promise<void> => {
+  await tidyUnread(choice === true);
+  if (choice !== false) return;
   await notifier.forget();
   await Promise.all([chromeNotificationSwitch.turnOff(), chromeChatGptSwitch.turnOff()]);
 };
@@ -45,7 +47,7 @@ const remind = (choice: boolean | undefined): void => void chrome.action.setBadg
 void chrome.action.setBadgeBackgroundColor({ color: '#f5a524' });
 void chromeConsentStore.get().then(remind); // Chrome forgets the badge when it closes
 chromeConsentStore.onChange(remind);
-chromeConsentStore.onChange(tidy);
+chromeConsentStore.onChange((choice) => void cleanUp(choice).catch(() => undefined));
 
 const REPORTS = 'reports';
 const notifier = new Notifier({

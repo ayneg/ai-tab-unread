@@ -49,8 +49,20 @@ export const chatGptConsent = (general: ConsentStore): Pick<ConsentStore, 'get' 
   return {
     get,
     onChange(listener) {
-      const recheck = (): void => void get().then(listener, () => listener(undefined));
-      general.onChange((agreed) => (agreed === true ? recheck() : listener(agreed)));
+      /** Changes with every change of either: an answer read before the latest one is void. */
+      let epoch = 0;
+      const recheck = (): void => {
+        const mine = ++epoch;
+        const answer = (agreed: boolean | undefined): void => {
+          if (mine === epoch) listener(agreed);
+        };
+        void get().then(answer, () => answer(undefined));
+      };
+      general.onChange((agreed) => {
+        if (agreed === true) return recheck();
+        epoch++;
+        listener(agreed);
+      });
       chrome.storage.local.onChanged.addListener((changes) => {
         if (KEY in changes) recheck();
       });

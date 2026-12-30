@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { runWithConsent, type ConsentStore } from '../src/consent/consent.ts';
 import { mountConsentPage } from '../src/consent/page.ts';
 import type { PermissionSwitch } from '../src/consent/permission-switch.ts';
+import { chatGptConsent } from '../src/sites/chatgpt.ts';
 
 function fakeStore(initial?: boolean): ConsentStore & { value: boolean | undefined } {
   const listeners: ((agreed: boolean | undefined) => void)[] = [];
@@ -55,6 +56,50 @@ describe('runWithConsent', () => {
     finish(true);
     await running;
     expect(start).not.toHaveBeenCalled();
+  });
+});
+
+describe('chatGptConsent', () => {
+  type Listener = (changes: Record<string, unknown>) => void;
+  let reads: (() => void)[];
+  let changed: Listener[];
+  beforeEach(() => {
+    [reads, changed] = [[], []];
+    vi.stubGlobal('chrome', {
+      storage: {
+        local: {
+          get: () => new Promise((r) => reads.push(() => r({ chatgpt: 1 }))),
+          onChanged: { addListener: (l: Listener) => changed.push(l) },
+        },
+      },
+    });
+  });
+  afterEach(() => void vi.unstubAllGlobals());
+  const settle = (): Promise<void> => new Promise((r) => setTimeout(r));
+
+  it('withdrawn while the switch is being read -> the late answer does not start it', async () => {
+    const store = fakeStore(false);
+    const [start, stop] = [vi.fn(() => stop), vi.fn()];
+    await runWithConsent(chatGptConsent(store), start);
+    await store.set(true);
+    await settle();
+    await store.set(false);
+    for (const answer of reads) answer();
+    await settle();
+    expect(reads.length).toBeGreaterThan(0);
+    expect(start).not.toHaveBeenCalled();
+    reads = [];
+    await store.set(true);
+    await settle();
+    for (const answer of reads) answer();
+    await settle();
+    expect(start).toHaveBeenCalledTimes(1);
+    for (const l of changed) l({ chatgpt: {} }); // a check that is overtaken by a withdrawal
+    await settle();
+    await store.set(false);
+    for (const answer of reads) answer();
+    await settle();
+    expect([start.mock.calls.length, stop.mock.calls.length]).toEqual([1, 1]);
   });
 });
 
