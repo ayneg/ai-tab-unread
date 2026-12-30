@@ -1,10 +1,10 @@
 # Status
 
 1.0.0 was released on GitHub on 2026-12-25.
-The next release is 1.2.4, built from `a07d45b`. It contains everything from the versions in between, which were not released:
+The next release is 1.2.5, built from `023634f`. It contains everything from the versions in between, which were not released:
 - 1.0.1: Japanese description for the Chrome Web Store. 1.0.2: the consent page the store policy asks for. 1.0.3: Cursor Projects.
 - 1.0.4: red dots are kept across reloads, restarts and updates. 1.1.0: optional desktop notifications. 1.2.0: ChatGPT, optional and experimental.
-- 1.2.1: a larger dot, setup with one button and one question from Chrome, and "!" on the toolbar icon until the user has answered. 1.2.2: a withdrawal is cleaned up even if the page closes at once. 1.2.3 and 1.2.4: five faults in notifications, found by independent checks.
+- 1.2.1: a larger dot, setup with one button and one question from Chrome, and "!" on the toolbar icon until the user has answered. 1.2.2: a withdrawal is cleaned up even if the page closes at once. 1.2.3 and 1.2.4: five faults in notifications, 1.2.5: races around consent and a clock set back; all found by independent checks.
 
 Nothing is in the Chrome Web Store yet.
 
@@ -23,7 +23,7 @@ Nothing is in the Chrome Web Store yet.
   Claude Code and Cursor, notifications, a restart of Chrome, turning ChatGPT off and withdrawing. One overall answer, not a log per scenario.
 
 ## Not verified yet
-- 1.2.2 to 1.2.4 by hand. They differ from 1.2.1 in the clean-up after a withdrawal and in how notifications tell two runs apart.
+- 1.2.2 to 1.2.5 by hand. They differ from 1.2.1 in what happens around a withdrawal and in how notifications tell two runs apart.
 - ChatGPT: errors, voice, canvas, the English UI. Any page state other than the two recorded ones gives no dot.
 - Restoring red dots with many tabs, little memory or Memory Saver. With Chrome's own session restore (Chromium on Linux, 10 unread background
   tabs, artificial pages) all 10 were back within 12 s without opening a tab.
