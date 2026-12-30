@@ -5,7 +5,9 @@
  * `storage.session`: in memory only, gone when the browser closes.
  */
 
+import { serviceOf, type Service } from '../sites/services.ts';
 import { isCompleted, type Completed, type IsOpen } from './messages.ts';
+import type { NotifySettings } from './settings.ts';
 
 /** Another tab of the conversation can see the end of the same run this much later (hidden tabs are slowed down). */
 export const TWIN_MS = 90_000;
@@ -30,11 +32,12 @@ export interface Sender {
 export interface NotifierDeps {
   /** Consent and the optional permission, read at the time of the event. */
   allowed(): Promise<boolean>;
+  settings(): Promise<NotifySettings>;
   load(): Promise<Records>;
   save(records: Records): Promise<void>;
   /** Deletes the records. */
   forget(): Promise<void>;
-  show(notificationId: string, service: string): Promise<void>;
+  show(notificationId: string, service: Service, name: string | undefined): Promise<void>;
   clear(notificationId: string): Promise<void>;
   /** False if the tab is gone, or not one of ours any more. */
   ask(tabId: number, question: IsOpen): Promise<boolean>;
@@ -42,7 +45,6 @@ export interface NotifierDeps {
   now(): number;
 }
 
-const SERVICES: Readonly<Record<string, string>> = { 'claude.ai': 'Claude', 'cursor.com': 'Cursor', 'www.cursor.com': 'Cursor', 'chatgpt.com': 'ChatGPT' };
 const PREFIX = 'tab-';
 
 export class Notifier {
@@ -54,7 +56,7 @@ export class Notifier {
   constructor(private readonly deps: NotifierDeps) {}
 
   onMessage(message: unknown, sender: Sender): Promise<void> {
-    const service = SERVICES[sender.host];
+    const service = serviceOf(sender.host);
     if (!service || !isCompleted(message)) return Promise.resolve();
     const { epoch } = this;
     return this.run(() => this.completed(message, sender.tabId, service, async () => epoch === this.epoch && (await this.deps.allowed())));
@@ -83,9 +85,9 @@ export class Notifier {
     if (await this.deps.ask(tabId, { type: 'is-open', ...(latest.id === undefined ? {} : { id: latest.id }) })) await this.deps.focus(tabId);
   }
 
-  private async completed({ id, startedAt, endedAt }: Completed, tabId: number, service: string, allowed: () => Promise<boolean>): Promise<void> {
+  private async completed({ id, startedAt, endedAt, name }: Completed, tabId: number, service: Service, allowed: () => Promise<boolean>): Promise<void> {
     const { deps } = this;
-    if (!(await allowed())) return;
+    if (!(await allowed()) || (await deps.settings()).modes[service] !== 'extension') return;
     const records = await deps.load();
     const key = id ?? `${PREFIX}${tabId}`;
     const last = records[key];
@@ -102,8 +104,10 @@ export class Notifier {
     await deps.save(Object.fromEntries(newest.slice(0, MAX_RECORDS)));
     // Turned off or withdrawn meanwhile: the records may have been deleted just before they were saved.
     if (!(await allowed())) return deps.forget();
+    const { modes, names } = await deps.settings();
+    if (modes[service] !== 'extension') return; // changed meanwhile
     const notificationId = `${PREFIX}${tabId}`;
-    await deps.show(notificationId, service);
+    await deps.show(notificationId, service, names ? name : undefined);
     if (await allowed()) return;
     await deps.forget();
     await deps.clear(notificationId);

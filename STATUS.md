@@ -6,6 +6,9 @@ The next release is 1.2.6, built from `9f3bfe6`. It contains everything from the
 - 1.0.4: red dots are kept across reloads, restarts and updates. 1.1.0: optional desktop notifications. 1.2.0: ChatGPT, optional and experimental.
 - 1.2.1: a larger dot, setup with one button and one question from Chrome, and "!" on the toolbar icon until the user has answered. 1.2.2: a withdrawal is cleaned up even if the page closes at once. 1.2.3 and 1.2.4: five faults in notifications, 1.2.5 and 1.2.6: races around consent and a clock set back; all found by independent checks.
 
+1.3.0 is implemented on top of it, but not a release candidate yet: number of unread conversations on the toolbar icon, a list of them that leads to their tabs,
+the conversation's name in notifications, and notifications per service.
+
 Nothing is in the Chrome Web Store yet.
 
 ## Verified
@@ -23,6 +26,7 @@ Nothing is in the Chrome Web Store yet.
   Claude Code and Cursor, notifications, a restart of Chrome, turning ChatGPT off and withdrawing. One overall answer, not a log per scenario.
 
 ## Not verified yet
+- 1.3.0 on the live sites. Above all the form of the page titles: which one each site uses, and that it follows the open conversation, is assumed, not recorded.
 - 1.2.2 to 1.2.6 by hand. They differ from 1.2.1 in what happens around a withdrawal and in how notifications tell two runs apart.
 - ChatGPT: errors, voice, canvas, the English UI. Any page state other than the two recorded ones gives no dot.
 - Restoring red dots with many tabs, little memory or Memory Saver. With Chrome's own session restore (Chromium on Linux, 10 unread background
@@ -46,7 +50,11 @@ Nothing is in the Chrome Web Store yet.
 - **Restoring is not a completion.** `eventSeq` goes up only when this tab sees a run end. Anything that reacts to completions
   must use it, not the red dot.
 - **Asked again after 1.0.3.** The older consent text said that nothing but the choice is stored, so that agreement does not cover 1.0.4.
-- **Notifications: the optional permission is the switch.** No separate setting can disagree with it. The tab reports a completion
+- **No name is better than a wrong one.** A name comes from the page's title, without the site's own name. A title that has not changed since another conversation was open is not used.
+- **The list asks the open tabs.** Entries hold neither address nor name, and the `tabs` permission is not wanted. So an unread conversation without an open tab can only be counted.
+- **Asked again for 1.3.0**, because the page's title was not covered before.
+- **"Leave it to the service" and "no notification" do the same** in this extension; they differ in what the user means. Service notifications cannot be seen or changed from here.
+- **Notifications: the optional permission is the switch.** The settings per service apply only while it is on. The tab reports a completion
   1 s after it, if its red dot is still there, so one that is seen at once is not announced. A conversation has one run
   at a time, so the worker drops a report of a run that started before the last reported one had ended: it is the same run, seen by another tab. If its end
   was seen over 90 s later, it counts as a new one. A report whose end is not later than the last one is always dropped. It keeps the times in `storage.session`, as Chrome may stop it at any time.
@@ -69,6 +77,8 @@ Nothing is in the Chrome Web Store yet.
   The green dot goes away that much later too. Leaving the tab during the 5 s counts as having seen the end.
 
 ## Known limitations
+- A page title in a form that is not known is shown as it is, possibly with the site's name in it. Two conversations with the same name opened one after the other in a tab: the second is shown without a name.
+- An open tab that Chrome has unloaded does not answer, so its conversation is counted as having no open tab.
 - ChatGPT: in one of about 30 conversations an older turn was still marked as running. If that happens to the last turn, the green dot would stay.
 - In a small window the boxes for ChatGPT and notifications can be below the fixed buttons; scroll to see them.
 - Two tabs of one conversation: if a hidden tab misses the gap between two runs that end within 90 s and only that tab reports the second end, there is no

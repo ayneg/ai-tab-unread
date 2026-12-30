@@ -3,7 +3,7 @@
 // interception, so no request reaches claude.ai or cursor.com and no account is
 // used. This verifies the extension plumbing, NOT the live-site selectors.
 //
-//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects persistence notifications notification-timing chatgpt]
+//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects persistence unread-list notifications notification-timing chatgpt]
 //   npm run build:dev && npm run e2e:dev [-- ... render]
 //   CHROME_PATH=/path/to/chrome  browser binary (required unless a default exists)
 //   HEADFUL=1                    show the window
@@ -110,7 +110,7 @@ const SERVICES = {
 };
 const PROJECT = 'https://cursor.com/projects/fixture';
 // `render` needs the dev hook.
-const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', 'persistence', 'notifications', 'notification-timing', 'chatgpt', ...(dev ? ['render'] : [])];
+const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', 'persistence', 'unread-list', 'notifications', 'notification-timing', 'chatgpt', ...(dev ? ['render'] : [])];
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const selected = all.filter((name) => only.length === 0 || only.includes(name));
 if (selected.length === 0) throw new Error(`Unknown part; use: ${all.join(', ')}`);
@@ -387,16 +387,19 @@ async function consentPage(id) {
   if ((await until(visible, 3000)) === undefined) throw new Error('consent page did not load');
   return {
     visible,
+    js: tab.js,
+    activate: tab.activate,
+    close: tab.close,
     /** Withdraws and leaves the page in the same moment, like a popup that closes. */
     withdrawAndLeave: () => tab.js(`document.getElementById('withdraw').click(); location.href = 'about:blank'`),
     /** Withdraws and agrees again as fast as Chrome can. */
-    flip: () => tab.js(`Promise.all([chrome.storage.local.set({ consent: false }), chrome.storage.local.set({ consent: 2 })]).then(() => undefined)`),
+    flip: () => tab.js(`Promise.all([chrome.storage.local.set({ consent: false }), chrome.storage.local.set({ consent: 3 })]).then(() => undefined)`),
     badge: () => tab.js('chrome.action.getBadgeText({})'),
     stored: () => tab.js('chrome.storage.local.get().then(JSON.stringify)'),
     entries: async () => Object.entries(JSON.parse(await tab.js('chrome.storage.local.get().then(JSON.stringify)'))).filter(([k]) => k !== 'consent'),
     put: (items) => tab.js(`chrome.storage.local.set(${JSON.stringify(items)})`),
     remove: (key) => tab.js(`chrome.storage.local.remove('${key}')`),
-    old: () => tab.js('chrome.storage.local.set({ consent: true })').then(() => sleep(200)),
+    old: (value) => tab.js(`chrome.storage.local.set({ consent: ${value} })`).then(() => sleep(200)),
     choose: async (button) => {
       await tab.js(`document.getElementById('${button}').click()`);
       await sleep(200);
@@ -431,7 +434,7 @@ async function consent(id) {
   await page.choose('agree');
   await sleep(SETTLE_MS);
   await tab.js('void run(6000)');
-  check('consent: agreed -> works in the open tab', (await becomes('working', 3000)) !== undefined && (await page.stored()) === '{"consent":2}');
+  check('consent: agreed -> works in the open tab', (await becomes('working', 3000)) !== undefined && (await page.stored()) === '{"consent":3}');
   const color = await tab.js(`(async () => { const i = new Image(); i.src = document.querySelector('link[rel~=icon]').href; await new Promise((r) => (i.onload = r)); const c = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }).getContext('2d'); c.drawImage(i, 0, 0); return [[12, 21], [29, 21], [21, 12], [21, 29]].map(([x, y]) => c.getImageData(x, y, 1, 1).data.join()).join(' '); })()`);
   check('consent: the dot is about two thirds of the icon', new Set(color.split(' ')).size === 1 && color.startsWith('48,164,108'), color);
   await page.choose('withdraw');
@@ -463,16 +466,18 @@ async function consent(id) {
   const marked = (await page.entries()).length;
   await page.flip();
   await sleep(1500);
-  check('consent: withdrawn and given again at once -> old mark deleted, on again', marked === 1 && (await page.stored()) === '{"consent":2}' && (await tab.shown()) === 'none', `${marked} ${await page.stored()}`);
+  check('consent: withdrawn and given again at once -> old mark deleted, on again', marked === 1 && (await page.stored()) === '{"consent":3}' && (await tab.shown()) === 'none', `${marked} ${await page.stored()}`);
   await page.choose('withdraw');
 
   await page.choose('agree');
   await sleep(SETTLE_MS);
   await tab.js('void run(5000)');
   await becomes('working', 3000);
-  // Agreement to the older text (1.0.2, 1.0.3), which said nothing else is stored.
-  await page.old();
-  check('consent: agreement to an older text -> off, asked again', (await becomes('none', 1000)) !== undefined && (await page.visible()) === 'agree,decline');
+  // Agreement to an older text: 1.0.2 and 1.0.3, then those before 1.3.0.
+  await page.old(true);
+  const first = (await becomes('none', 1000)) !== undefined && (await page.visible()) === 'agree,decline';
+  await page.old(2);
+  check('consent: agreement to an older text -> off, asked again', first && (await page.visible()) === 'agree,decline' && (await until(async () => (await page.badge()) === '!', 1000)) !== undefined);
   await page.choose('agree');
   await sleep(SETTLE_MS);
   await tab.js('void run(5000)');
@@ -544,6 +549,64 @@ async function persistence() {
   await sleep(700);
   check('persistence: agreed again -> old marks do not come back', await stays(b, 'none'));
   for (const t of [a, b, c, twin, front]) await t.close().catch(() => undefined);
+}
+
+/** The number on the toolbar icon, and the list on the extension's page. */
+async function unreadList() {
+  const front = await openTab();
+  const page = await consentPage(id);
+  const badge = (text) => until(async () => (await page.badge()) === text, 3000);
+  const rows = () => page.js(`JSON.stringify([...document.querySelectorAll('#unreadList button')].map((b) => b.innerText.split('\\n')))`);
+  const lists = (expected) => until(async () => (await rows()) === JSON.stringify(expected), 4000);
+  const red = (tab) => until(async () => (await tab.shown()) === 'unread', 6000);
+  const click = (n) => page.js(`document.querySelectorAll('#unreadList button')[${n}].click()`);
+  const visible = (tab) => until(async () => (await tab.js('document.visibilityState')) === 'visible', 3000);
+  check('unread-list: nothing unread -> no number, empty list', (await badge('')) !== undefined && (await rows()) === '[]' && !(await page.js('unreadNone.hidden')));
+  const [a, b] = [await openTab('https://claude.ai/code/a', false, front), await openTab('https://cursor.com/agents/b', false, front)];
+  const [w] = [await openTab('https://claude.ai/code/w', true)]; // another window
+  await front.activate();
+  await a.js(`void (document.title = 'release-notes | Claude Code')`);
+  await b.js(`void (document.title = 'Cursor Agents')`);
+  await sleep(SETTLE_MS);
+  await a.js('run(1500)');
+  await red(a);
+  check('unread-list: one unread -> "1", listed by name', (await badge('1')) !== undefined && (await lists([['release-notes', 'Claude']])) !== undefined, await rows());
+  await b.js('run(1500)');
+  await red(b);
+  check('unread-list: second one -> "2", newest first, service only if there is no name', (await badge('2')) !== undefined && (await lists([['Cursor'], ['release-notes', 'Claude']])) !== undefined, await rows());
+  await a.js(`void history.pushState(null, '', '/code/next')`);
+  await a.js(`void out.appendChild(document.createElement('i'))`);
+  await sleep(1000);
+  await page.js('location.reload()');
+  await sleep(700);
+  check('unread-list: no open tab with it -> counted apart', (await lists([['Cursor']])) !== undefined && / 1$/.test(await page.js('unreadRestText.innerText')) && (await page.badge()) === '2', await page.js('unreadRestText.innerText'));
+  await page.js('unreadClear.click()');
+  check('unread-list: those marked as read -> the listed one stays', (await badge('1')) !== undefined && (await page.js('unreadRest.hidden')) && (await lists([['Cursor']])) !== undefined);
+  await click(0);
+  check('unread-list: click -> goes to that tab, red dot and number gone', (await visible(b)) !== undefined && (await until(async () => (await b.shown()) === 'none', 3000)) !== undefined && (await badge('')) !== undefined);
+  await front.activate();
+
+  // The title of the conversation before must not name the next one.
+  await sleep(SETTLE_MS);
+  await a.js('run(1500)');
+  await red(a);
+  check('unread-list: title left over from another conversation -> not used', (await lists([['Claude']])) !== undefined, await rows());
+  await w.js(`void (document.title = 'other window')`);
+  await sleep(SETTLE_MS);
+  await w.js('run(1500)');
+  const marked = (await w.observed()) ? undefined : await red(w);
+  if (marked === undefined) console.log('SKIP  unread-list: a tab in another window  (it was in front here)');
+  else {
+    await lists([['other window', 'Claude'], ['Claude']]);
+    await click(0);
+    check('unread-list: a tab in another window -> viewed', (await until(async () => (await w.shown()) === 'none', 3000)) !== undefined);
+  }
+  await page.put(Object.fromEntries(Array.from({ length: 120 }, (_, i) => [`unread:${String(i).padStart(32, '0')}`, Date.now()])));
+  check('unread-list: more than 99 -> "99+"', (await badge('99+')) !== undefined, await page.badge());
+  await page.choose('withdraw');
+  check('unread-list: consent withdrawn -> no number, list hidden', (await badge('')) !== undefined && (await page.js('unread.hidden')) && (await until(async () => (await rows()) === '[]', 2000)) !== undefined);
+  await page.choose('agree');
+  for (const t of [a, b, w, page, front]) await t.close();
 }
 
 /** Runs code in the extension's worker, starting it if necessary. */
@@ -720,7 +783,7 @@ async function notifications() {
     await a.js('run(1500)');
     check('notifications: one background completion -> one', (await count(1)) === 1);
     const [first] = await log();
-    check('notifications: service name and fixed text only', /^tab-\d+$/.test(first[0]) && first[1] === 'Claude' && /^(The run has ended\.|作業が終了しました。)$/.test(first[2]) && first[3] === 'iconUrl,message,title,type', JSON.stringify(first));
+    check('notifications: name of the conversation, service and fixed text only', /^tab-\d+$/.test(first[0]) && first[1] === 'fixture' && /^(Claude: the run has ended\.|Claude：作業が終了しました。)$/.test(first[2]) && first[3] === 'iconUrl,message,title,type', JSON.stringify(first));
     check('notifications: Chrome accepted it', (await sw.js('chrome.notifications.getAll().then((all) => Object.keys(all).join())')) === first[0]);
     check('notifications: the dot is still red', (await a.shown()) === 'unread');
     await sleep(SETTLE_MS);
@@ -757,9 +820,21 @@ async function notifications() {
     await sleep(500);
     check('notifications: click after the tab was closed -> nothing happens', (await front.js('document.visibilityState')) === 'visible');
 
-    await page.choose('withdraw');
+    await page.js(`{ notifyNames.checked = false; notifyNames.dispatchEvent(new Event('change')); }`);
+    await sleep(SETTLE_MS);
     await a.js('run(1500)');
-    check('notifications: consent withdrawn -> cleared, none any more', (await count(6)) === 5 && (await sw.js('chrome.notifications.getAll().then((all) => Object.keys(all).length)')) === 0);
+    check('notifications: names turned off -> service only', (await count(6)) === 6 && (await log())[5][1] === 'Claude' && /^(The run has ended\.|作業が終了しました。)$/.test((await log())[5][2]), JSON.stringify((await log())[5]));
+    await page.js(`{ notifyClaude.value = 'site'; notifyClaude.dispatchEvent(new Event('change')); }`);
+    await sleep(SETTLE_MS);
+    await a.js('run(1500)');
+    check('notifications: left to the service -> none, still red', (await count(7)) === 6 && (await a.shown()) === 'unread');
+    check('notifications: no name stored', !(await page.stored()).includes('fixture') && !(await sw.js('chrome.storage.session.get().then(JSON.stringify)')).includes('fixture'));
+
+    await page.js(`{ notifyClaude.value = 'extension'; notifyClaude.dispatchEvent(new Event('change')); }`);
+    await page.choose('withdraw');
+    check('notifications: consent withdrawn -> settings deleted', (await until(async () => (await page.stored()) === '{"consent":false}', 2000)) !== undefined, await page.stored());
+    await a.js('run(1500)');
+    check('notifications: consent withdrawn -> cleared, none any more', (await count(7)) === 6 && (await sw.js('chrome.notifications.getAll().then((all) => Object.keys(all).length)')) === 0);
     for (const t of [a, twin]) await t.close();
   });
   await front.close();
@@ -806,6 +881,7 @@ try {
     if (name === 'render') await rendering();
     else if (name === 'cursor-projects') await projects();
     else if (name === 'persistence') await persistence();
+    else if (name === 'unread-list') await unreadList();
     else if (name === 'notifications') await notifications();
     else if (name === 'notification-timing') await notificationTiming();
     else if (name === 'chatgpt') await chatGpt();

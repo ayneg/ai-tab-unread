@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isCompleted, isIsOpen, type Completed } from '../src/notify/messages.ts';
 import { Notifier, TWIN_MS, type NotifierDeps, type Records } from '../src/notify/notifier.ts';
+import { asSettings } from '../src/notify/settings.ts';
 import { CompletionReporter } from '../src/notify/reporter.ts';
 import { initialState, reduce, type TabEvent, type TabState } from '../src/core/state-machine.ts';
 
@@ -136,6 +137,7 @@ describe('Notifier', () => {
     [records, shown, focused, now, open] = [{}, [], [], 1_000_000, () => true];
     deps = {
       allowed: vi.fn(() => Promise.resolve(true)),
+      settings: () => Promise.resolve(asSettings(undefined)),
       load: () => Promise.resolve(structuredClone(records)),
       save: (r) => Promise.resolve(void (records = r)),
       forget: () => Promise.resolve(void (records = {})),
@@ -149,6 +151,40 @@ describe('Notifier', () => {
   /** A run from `start` to `end`, in s. A new Notifier each time: the worker may have been stopped in between. */
   const report = (tabId: number, [start, end]: [number, number], id: string | undefined = A, host = 'claude.ai', notifier = new Notifier(deps)): Promise<void> =>
     notifier.onMessage({ type: 'completed', startedAt: start * 1000, endedAt: end * 1000, ...(id ? { id } : {}) }, { tabId, host });
+
+  it('the name is shown unless turned off, and never kept', async () => {
+    const names: unknown[] = [];
+    deps.show = (_, service, name) => Promise.resolve(void names.push([service, name]));
+    const named = (end: number, name?: string): Promise<void> =>
+      new Notifier(deps).onMessage({ type: 'completed', startedAt: end - 1, endedAt: end, id: A, ...(name === undefined ? {} : { name }) }, { tabId: 1, host: 'claude.ai' });
+    await named(1000, 'Secret plan');
+    await named(2000);
+    deps.settings = () => Promise.resolve(asSettings({ names: false }));
+    await named(3000, 'Secret plan');
+    expect(names).toEqual([['Claude', 'Secret plan'], ['Claude', undefined], ['Claude', undefined]]);
+    expect(JSON.stringify(records)).not.toContain('Secret');
+    await named(4000, '');
+    await named(5000, 'x'.repeat(81));
+    expect(names).toHaveLength(3); // not from our own scripts
+  });
+
+  it.each(['site', 'off'])('a service set to "%s" is silent, the others are not', async (mode) => {
+    deps.settings = () => Promise.resolve(asSettings({ modes: { Cursor: mode } }));
+    await report(1, [10, 20], A, 'cursor.com');
+    await report(2, [10, 20], B, 'claude.ai');
+    expect(shown).toEqual(['tab-2 Claude']);
+  });
+
+  it('turned off for the service while the record is being saved -> not shown, records of the others stay', async () => {
+    await report(2, [1, 2], B);
+    const save = deps.save;
+    deps.save = (r) => {
+      deps.settings = () => Promise.resolve(asSettings({ modes: { Claude: 'off' } }));
+      return save(r);
+    };
+    await report(1, [10, 20]);
+    expect([shown, B in records]).toEqual([['tab-2 Claude'], true]);
+  });
 
   it('two completions -> two notifications; a repeated report -> none', async () => {
     await report(1, [10, 20]);

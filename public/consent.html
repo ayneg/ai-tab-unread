@@ -23,23 +23,45 @@
       input { width: 18px; height: 18px; margin: 0; accent-color: #4458c7; }
       .actions { display: flex; flex-wrap: wrap; gap: 10px; }
       button { font: inherit; padding: 8px 14px; border: 1px solid #4458c7; border-radius: 8px; background: #4458c7; color: #fff; cursor: pointer; }
-      button:focus-visible, input:focus-visible { outline: 3px solid #e5484d; outline-offset: 2px; }
-      [hidden] { display: none; }
+      button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #e5484d; outline-offset: 2px; }
+      details { margin-top: 16px; }
+      summary { font-weight: 600; cursor: pointer; }
+      #notifySettings { margin-top: 16px; }
+      .mode { justify-content: space-between; margin-top: 8px; }
+      select { font: inherit; padding: 4px; max-width: 60%; }
+      #unreadList { list-style: none; padding: 0; margin: 8px 0; }
+      #unreadList button { display: block; width: 100%; padding: 8px 12px; text-align: start; background: none; color: inherit; border-color: #8886; }
+      #unreadList strong, #unreadList span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      #unreadList span { font-size: 13px; opacity: 0.75; }
+      [hidden] { display: none !important; }
     </style>
   </head>
   <body>
     <header>
       <img src="icons/icon-48.png" width="32" height="32" alt="" />
-      <h1 data-text="consentTitle"></h1>
+      <h1 id="heading"></h1>
     </header>
+    <section id="unread" hidden>
+      <h2 data-text="unreadTitle"></h2>
+      <p id="unreadNone" data-text="unreadNone"></p>
+      <ul id="unreadList"></ul>
+      <div id="unreadRest" hidden>
+        <p id="unreadRestText"></p>
+        <button id="unreadClear" type="button" data-text="unreadClear"></button>
+      </div>
+    </section>
+    <details id="about" open>
+    <summary data-text="aboutTitle"></summary>
     <p data-text="consentIntro"></p>
     <ul>
       <li data-text="consentContent"></li>
       <li data-text="consentAddress"></li>
+      <li data-text="consentTitleUse"></li>
       <li data-text="consentIcon"></li>
     </ul>
     <p data-text="consentUse"></p>
     <p data-text="consentStored"></p>
+    </details>
     <section id="chatgpt">
       <h2 data-text="chatgptTitle"></h2>
       <p data-text="chatgptText"></p>
@@ -61,6 +83,14 @@
         <div class="actions">
           <button id="notifyOn" type="button" data-text="notifyOn" hidden></button>
           <button id="notifyOff" type="button" data-text="notifyOff" hidden></button>
+        </div>
+        <div id="notifySettings" hidden>
+          <label><input id="notifyNames" type="checkbox" /> <span data-text="notifyNames"></span></label>
+          <p data-text="notifyNamesNote"></p>
+          <label class="mode"><span>Claude</span> <select id="notifyClaude"><option value="extension" data-text="notifyModeExtension"></option><option value="site" data-text="notifyModeSite"></option><option value="off" data-text="notifyModeOff"></option></select></label>
+          <label class="mode"><span>Cursor</span> <select id="notifyCursor"><option value="extension" data-text="notifyModeExtension"></option><option value="site" data-text="notifyModeSite"></option><option value="off" data-text="notifyModeOff"></option></select></label>
+          <label class="mode"><span>ChatGPT</span> <select id="notifyChatGPT"><option value="extension" data-text="notifyModeExtension"></option><option value="site" data-text="notifyModeSite"></option><option value="off" data-text="notifyModeOff"></option></select></label>
+          <p data-text="notifyModeNote"></p>
         </div>
       </div>
     </section>

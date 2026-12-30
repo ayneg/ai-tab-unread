@@ -1,11 +1,11 @@
 # Privacy policy / プライバシーポリシー
 
-Last updated / 最終更新: 2026-12-29
+Last updated / 最終更新: 2026-12-30
 
 **English** | [日本語](#日本語)
 
-This policy describes version 1.2.0 and later. AI Tab Unread does not send, sell
-or share any data. In this browser it stores your consent choice and which
+This policy describes version 1.3.0 and later. AI Tab Unread does not send, sell
+or share any data. In this browser it stores your choices and which
 conversations have a red dot. To do its job it
 examines a small amount of page information in the tab's memory, described
 below. It runs only inside tabs on `https://claude.ai/*`,
@@ -21,7 +21,7 @@ below. It runs only inside tabs on `https://claude.ai/*`,
   withdraw at any time from the toolbar icon: it stops at once in every open tab
   and puts the original icons back.
 - **What is stored, only in this browser.** In the extension's local storage:
-  whether you agreed or declined, and for each conversation with a red dot a code
+  whether you agreed or declined, your notification settings, and for each conversation with a red dot a code
   and the time of the entry. The dot comes back from this after a reload or a
   restart. The code is a one-way hash (SHA-256, shortened) of the site and the
   conversation's id from the address. The address cannot be read from it, but
@@ -29,7 +29,8 @@ below. It runs only inside tabs on `https://claude.ai/*`,
   could check whether it matches. Titles, addresses and text are not stored, nor
   whether an AI is working.
 - **When it is deleted.** An entry is deleted when you view the conversation, and
-  all of them at once when you withdraw consent. Entries older than 30 days no
+  all of them, and the notification settings, at once when you withdraw consent. The
+  extension's page also lets you delete those without an open tab. Entries older than 30 days no
   longer count and are deleted the next time Chrome or the extension starts.
   Removing the extension deletes everything.
 - **ChatGPT is optional.** The extension has no access to `chatgpt.com` until you
@@ -39,10 +40,11 @@ below. It runs only inside tabs on `https://claude.ai/*`,
   every open tab and removes the permission.
 - **Notifications are optional.** They are off until you turn them on on the
   extension's page and Chrome's permission prompt is accepted. A notification
-  shows only the service ("Claude", "Cursor" or "ChatGPT") and that a run has ended. Your
-  system may keep it in its notification list. To report an ended run and to find
-  the tab when you click, the tab passes the code described above, a tab number
-  and the times at which the run started and ended to the extension's own background script, which keeps them in
+  shows the service ("Claude", "Cursor" or "ChatGPT"), that a run has ended and, unless you turn
+  that off, the conversation's name. Your system may keep it in its notification list, and
+  others may see it when you share your screen. To report an ended run and to find
+  the tab when you click, the tab passes the code described above, the name, a tab number
+  and the times at which the run started and ended to the extension's own background script. The name is used once, to show the notification. The rest is kept in
   memory until the browser closes or consent is withdrawn. Turning notifications
   off or withdrawing consent removes the permission and those shown.
 - **What it looks at, and why.** To tell whether the AI is working: whether a
@@ -52,6 +54,9 @@ below. It runs only inside tabs on `https://claude.ai/*`,
   site may put a conversation title into such a label; labels are not kept,
   copied or sent. The page address is used in memory to choose the markers for
   the site and to tell conversations apart; of it, only the code above is stored.
+- **Names of conversations.** The page's title is read in memory to show the name in notifications
+  and in the list on the extension's page. For that list, the page asks the open tabs
+  which conversation they show. Names are not stored or sent by the extension.
 - **What it does not read.** Conversation text, account details, cookies or
   tokens.
 - **What it changes.** Only the page's tab icon, which is restored when the dot
@@ -75,7 +80,7 @@ account details.
 
 ## 日本語
 
-この内容はバージョン 1.2.0 以降のものです。AI Tab Unread は、データの送信、販売、共有をしません。このブラウザの中に、
+この内容はバージョン 1.3.0 以降のものです。AI Tab Unread は、データの送信、販売、共有をしません。このブラウザの中に、
 同意の選択と、赤い点が付いた会話の記録を保存します。点を表示するために、以下に示すわずかな画面情報をタブのメモリ上で調べます。動作するのは
 `https://claude.ai/*`、`https://cursor.com/agents*`、`https://cursor.com/projects*`（後の2つは `www.cursor.com` も同じ）のタブと、
 オンにした場合だけ `https://chatgpt.com/*` のタブの中だけです。
@@ -86,26 +91,30 @@ account details.
 - **先に同意を確認します。** インストール後に、調べる情報を説明する画面が開きます。同意するまで、ページは一切
   調べません。同意はツールバーのアイコンからいつでも取り消せます。取り消すと、開いているすべてのタブで
   すぐに停止し、元のアイコンに戻ります。
-- **保存するもの（このブラウザの中だけ）。** 拡張機能用ストレージに、同意したかどうかと、赤い点が付いた会話ごとの
+- **保存するもの（このブラウザの中だけ）。** 拡張機能用ストレージに、同意したかどうかと、通知の設定と、赤い点が付いた会話ごとの
   符号と記録した時刻を保存します。再読み込みや再起動の後に赤い点を戻すために使います。符号は、サイトの種類と
   アドレスに含まれる会話の ID から作るハッシュ（SHA-256 を短くしたもの）です。符号からアドレスは読み取れませんが、
   このブラウザのプロファイルを開くことができ、アドレスをすでに知っている人は、一致するかどうかを確かめられます。
   タイトル、アドレス、本文、AI が作業中かどうかは保存しません。
-- **削除する時期。** 会話を見ると、その記録を削除します。同意を取り消すと、すべての記録をすぐに削除します。30日を
+- **削除する時期。** 会話を見ると、その記録を削除します。同意を取り消すと、すべての記録と通知の設定をすぐに削除します。拡張機能の画面で、
+  開いているタブがない記録を削除することもできます。30日を
   過ぎた記録は使わず、次に Chrome か拡張機能が起動したときに削除します。拡張機能を削除すると、すべて消えます。
 - **ChatGPT は任意です。** 拡張機能の画面でオンにし、Chrome の確認で許可するまで、`chatgpt.com` には
   アクセスできません。オンにすると、この内容がすべて `chatgpt.com` にも当てはまり、オンにしたことをこのブラウザの中に
   保存します。オフにするか同意を取り消すと、開いているすべてのタブですぐに停止し、権限を取り除きます。
 - **通知は任意です。** 拡張機能の画面でオンにし、Chrome の確認で許可するまで、通知は出ません。通知に表示するのは、
-  サービス名（「Claude」「Cursor」「ChatGPT」）と、作業が終了したことだけです。OS の通知一覧に残ることがあります。
-  終了を知らせ、クリックしたときに元のタブを探すため、上記の符号、タブの番号、作業の開始と終了の時刻を、タブから拡張機能自身の
-  バックグラウンド処理へ渡します。これらはメモリ上だけに置き、ブラウザを閉じるか同意を取り消すと消えます。通知を
+  サービス名（「Claude」「Cursor」「ChatGPT」）と、作業が終了したことと、会話の名前です。名前は表示しない設定にもできます。
+  OS の通知一覧に残ることや、画面共有で見えることがあります。
+  終了を知らせ、クリックしたときに元のタブを探すため、上記の符号、会話の名前、タブの番号、作業の開始と終了の時刻を、タブから拡張機能自身の
+  バックグラウンド処理へ渡します。名前は通知の表示に一度使うだけです。ほかはメモリ上だけに置き、ブラウザを閉じるか同意を取り消すと消えます。通知を
   オフにするか同意を取り消すと、通知の権限と表示中の通知を取り除きます。
 - **調べるものと目的。** AI が作業中かどうかを判定するため、「停止」ボタンや「作業中」の目印の有無、`aria-busy` や
   `data-is-streaming`、`data-talvt-turn-state` などの属性、入力欄の有無を調べます。「停止」ボタンを探すため、ボタンの読み上げ用ラベルを
   メモリ上で固定のパターンと比べます。サイトによってはラベルに会話のタイトルが含まれることがありますが、
   保持、複製、送信はしません。ページのアドレスは、サイトに合う目印を選び、会話を区別するために、
   メモリ上で使います。保存するのは上記の符号だけです。
+- **会話の名前。** 通知と、拡張機能の画面にある未読の一覧に名前を表示するため、ページのタイトルをメモリ上で読みます。
+  一覧を表示するときは、開いているタブに、どの会話を表示しているかを問い合わせます。名前は保存も送信もしません。
 - **読み取らないもの。** 会話の本文、アカウント情報、Cookie、トークン。
 - **変更するもの。** ページのタブアイコンだけです。点が消えるときに元へ戻します。
 - **権限。** 上記のページでの動作と、上記の保存のための `storage` と、オンにした場合だけ `notifications` です。

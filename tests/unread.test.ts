@@ -246,7 +246,7 @@ describe('unread marks across reloads', () => {
 describe('chrome storage', () => {
   let data: Record<string, unknown>;
   beforeEach(() => {
-    data = { consent: 2 };
+    data = { consent: 3 };
     vi.stubGlobal('chrome', {
       storage: {
         local: {
@@ -272,7 +272,7 @@ describe('chrome storage', () => {
     expect(entries()).toEqual([]);
   });
 
-  it.each([false, undefined, true])('nothing stays when consent is %s (true = agreed to the older text)', async (consent) => {
+  it.each([false, undefined, true, 2])('nothing stays when consent is %s (true, 2 = agreed to an older text)', async (consent) => {
     data.consent = consent;
     await chromeUnreadStore.add('x');
     expect(entries()).toEqual([]);
@@ -290,6 +290,6 @@ describe('chrome storage', () => {
     expect(await chromeUnreadStore.has('0')).toBe(false);
     await tidyUnread(true);
     expect(entries()).toEqual(['unread:ok']);
-    expect(data.consent).toBe(2);
+    expect(data.consent).toBe(3);
   });
 });

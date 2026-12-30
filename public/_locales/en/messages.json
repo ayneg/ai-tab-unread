@@ -21,10 +21,10 @@
     "message": "The page's tab icon, to draw the dot on it."
   },
   "consentUse": {
-    "message": "This is done only in the tab's memory and only for this purpose. It is not sent, shared or sold."
+    "message": "This is done only in the memory of this browser and only for these purposes. It is not sent, shared or sold."
   },
   "consentStored": {
-    "message": "Stored in this browser only: your choice on this page and, for each conversation with a red dot, a code made from its address (a one-way hash) and the time. This brings the dot back after a reload or restart. The entry is deleted when you view the conversation, after 30 days, or when you withdraw consent."
+    "message": "Stored in this browser only: your choices on this page and, for each conversation with a red dot, a code made from its address (a one-way hash) and the time. This brings the dot back after a reload or restart, and gives the number on the toolbar icon. The entry is deleted when you view the conversation, after 30 days, or when you withdraw consent. Names of conversations are not stored."
   },
   "statusUndecided": {
     "message": "Nothing is examined until you agree."
@@ -72,7 +72,7 @@
     "message": "Notification when finished (optional)"
   },
   "notifyText": {
-    "message": "Also shows a desktop notification when a run ends while you are not looking. It says only the name of the service and that the run has ended, never a title or text from a conversation. Off unless you turn it on; the dots work either way. Chrome asks for permission."
+    "message": "Also shows a desktop notification when a run ends while you are not looking, with the conversation's name and the service, never text from the conversation. Your system may keep notifications, and others may see them when you share your screen; the name can be turned off. Off unless you turn it on; the dots work either way. Chrome asks for permission."
   },
   "notifyChoose": {
     "message": "Show notifications too"
@@ -94,5 +94,44 @@
   },
   "privacyPolicy": {
     "message": "Privacy policy"
+  },
+  "aboutTitle": {
+    "message": "What is examined and stored"
+  },
+  "consentTitleUse": {
+    "message": "The page's title, to show the conversation's name in the list of unread conversations and, if you turn them on, in notifications."
+  },
+  "notificationNamed": {
+    "message": "$1: the run has ended."
+  },
+  "notifyNames": {
+    "message": "Show the conversation's name"
+  },
+  "notifyNamesNote": {
+    "message": "If it is off, or the name is not known, only the service is shown."
+  },
+  "notifyModeExtension": {
+    "message": "Notify with this extension"
+  },
+  "notifyModeSite": {
+    "message": "Leave it to the service's own"
+  },
+  "notifyModeOff": {
+    "message": "No notification"
+  },
+  "notifyModeNote": {
+    "message": "The last two both turn off this extension's notifications for that service. Its own notifications are turned on and off in the service itself; this extension does not change them. The dots stay."
+  },
+  "unreadTitle": {
+    "message": "Unread"
+  },
+  "unreadNone": {
+    "message": "Nothing unread."
+  },
+  "unreadRest": {
+    "message": "Unread, but no open tab with it was found:"
+  },
+  "unreadClear": {
+    "message": "Mark these as read"
   }
 }

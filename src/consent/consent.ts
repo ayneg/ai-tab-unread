@@ -3,8 +3,9 @@
  *
  * Stored as AGREED (the version of the text the user agreed to) or `false`
  * (declined or withdrawn). Anything else, including a failed read, means "not
- * agreed". `true` comes from 1.0.2 and 1.0.3, whose text said that nothing but
- * the choice is stored, so those users are asked again.
+ * agreed". Agreements to an older text do not count, so those users are asked
+ * again: `true` (1.0.2, 1.0.3) said that nothing but the choice is stored, 2
+ * (before 1.3.0) did not cover the page's title.
  */
 
 export interface ConsentStore {
@@ -16,7 +17,7 @@ export interface ConsentStore {
 
 const KEY = 'consent';
 /** Increase whenever the consent text covers more than before. */
-const AGREED = 2;
+const AGREED = 3;
 const asChoice = (value: unknown): boolean | undefined => (value === AGREED ? true : value === false ? false : undefined);
 
 export const chromeConsentStore: ConsentStore = {

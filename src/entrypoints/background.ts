@@ -1,6 +1,7 @@
 /**
  * Opens the consent page after installation or an update if the user has not
- * chosen yet, or agreed to an older text, and marks the toolbar icon until then. Deletes outdated unread entries.
+ * chosen yet, or agreed to an older text, and marks the toolbar icon until then;
+ * afterwards the icon shows how many conversations are unread. Deletes outdated unread entries.
  * Runs the content script on ChatGPT and shows a notification for a
  * completion, each only if the user has turned that on.
  */
@@ -8,8 +9,9 @@
 import { chromeConsentStore } from '../consent/consent.ts';
 import { Notifier, type Records } from '../notify/notifier.ts';
 import { chromeNotificationSwitch } from '../notify/permission.ts';
+import { chromeNotifySettings } from '../notify/settings.ts';
 import { chromeChatGptSwitch, syncChatGpt } from '../sites/chatgpt.ts';
-import { tidyUnread } from '../unread/store.ts';
+import { chromeUnreadStore, listUnread, tidyUnread } from '../unread/store.ts';
 
 const tidy = (): void => {
   void chromeConsentStore.get().then(cleanUp).catch(() => undefined);
@@ -27,7 +29,7 @@ const cleanUp = async (choice: boolean | undefined): Promise<void> => {
   await tidyUnread(choice === true);
   if (choice !== false) return;
   await forgotten;
-  await Promise.all([chromeNotificationSwitch.turnOff(), chromeChatGptSwitch.turnOff()]);
+  await Promise.all([chromeNotifySettings.forget(), chromeNotificationSwitch.turnOff(), chromeChatGptSwitch.turnOff()]);
 };
 /** One after another, so that a registration is never made twice. */
 let syncing: Promise<void> = Promise.resolve();
@@ -44,25 +46,36 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
   });
 });
 
-/** Without an answer nothing works, which is easy to miss once the page is closed. */
-const remind = (choice: boolean | undefined): void => void chrome.action.setBadgeText({ text: choice === undefined ? '!' : '' });
-void chrome.action.setBadgeBackgroundColor({ color: '#f5a524' });
-void chromeConsentStore.get().then(remind); // Chrome forgets the badge when it closes
-chromeConsentStore.onChange(remind);
+/** Number of unread conversations, or "!": without an answer nothing works, which is easy to miss once the page is closed. */
+const showBadge = async (): Promise<void> => {
+  const choice = await chromeConsentStore.get();
+  const count = choice === true ? (await listUnread()).length : 0;
+  await chrome.action.setBadgeBackgroundColor({ color: choice === undefined ? '#f5a524' : '#e5484d' });
+  await chrome.action.setBadgeText({ text: choice === undefined ? '!' : count === 0 ? '' : count > 99 ? '99+' : String(count) });
+};
+/** One after another, so that the last one shows the latest state. */
+let badge: Promise<void> = Promise.resolve();
+const updateBadge = (): void => {
+  badge = badge.then(showBadge).catch(() => undefined);
+};
+updateBadge(); // Chrome forgets the badge when it closes
+chromeConsentStore.onChange(updateBadge);
+chromeUnreadStore.onChange(updateBadge);
 chromeConsentStore.onChange((choice) => void cleanUp(choice).catch(() => undefined));
 
 const REPORTS = 'reports';
 const notifier = new Notifier({
   allowed: async () => (await chromeConsentStore.get()) === true && (await chromeNotificationSwitch.isOn()),
+  settings: () => chromeNotifySettings.get(),
   load: async () => ((await chrome.storage.session.get(REPORTS))[REPORTS] ?? {}) as Records,
   save: (records) => chrome.storage.session.set({ [REPORTS]: records }),
   forget: () => chrome.storage.session.remove(REPORTS),
-  show: async (notificationId, service) => {
+  show: async (notificationId, service, name) => {
     await chrome.notifications.create(notificationId, {
       type: 'basic',
       iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
-      title: service,
-      message: chrome.i18n.getMessage('notificationMessage'),
+      title: name ?? service,
+      message: name === undefined ? chrome.i18n.getMessage('notificationMessage') : chrome.i18n.getMessage('notificationNamed', service),
     });
   },
   clear: async (notificationId) => void (await chrome.notifications.clear(notificationId)),

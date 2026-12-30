@@ -134,6 +134,16 @@ page text, ids or full labels. `copy(aiTabUnreadReport())` copies the record;
 - [ ] Update from 1.2.0 → not asked again, settings kept.
 - [ ] The larger dot is easy to see at the usual tab width, light and dark; the site's icon can still be recognized.
 
+## 1g. Unread number, list, names (1.3.0 and later)
+- [ ] Update from an older version → asked to agree again, "!" until then. The dots start again after agreeing.
+- [ ] Two background completions → "2" on the toolbar icon; view one → "1"; view the other → no number.
+- [ ] Click the icon → both listed, newest first. For Claude Code, Cursor and ChatGPT: is the name the one shown in the service? Record the form of the page's title.
+- [ ] Click an entry → that tab, also in another window; the list closes, the number goes down.
+- [ ] Close an unread tab → counted apart. "Mark these as read" → number goes down, listed ones stay.
+- [ ] Notification → name as title, service and fixed sentence below. Rename the conversation → new name next time.
+- [ ] Switch to another conversation in the same tab, let it finish in the background → never the old name.
+- [ ] Turn names off → service only. Set one service to "Leave it to the service's own" or "No notification" → none for it, the others as before, dots stay. Restart Chrome → settings kept.
+
 ## 2. Robustness
 - [ ] Open a tab while a run is already in progress → no mark at finish unless
       WORKING was observed by the extension (it is observed in this case:

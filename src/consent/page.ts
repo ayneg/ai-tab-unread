@@ -24,11 +24,15 @@ export async function mountConsentPage(
   };
   const box = (name: string): HTMLInputElement => get(`${name}Box`) as HTMLInputElement;
   const show = (choice: boolean | undefined): void => {
+    get('heading').textContent = choice === true ? 'AI Tab Unread' : i18n.text('consentTitle');
     get('status').textContent = i18n.text(choice === undefined ? 'statusUndecided' : choice ? 'statusOn' : 'statusOff');
     get('agree').hidden = choice === true;
     get('decline').hidden = choice !== undefined;
     get('withdraw').hidden = choice !== true;
     get('reload').hidden = choice !== true;
+    get('unread').hidden = choice !== true;
+    // In full until the user has agreed, one click away afterwards.
+    (get('about') as HTMLDetailsElement).open = choice !== true;
     for (const name of Object.keys(options)) {
       get(`${name}Choice`).hidden = choice === true;
       get(`${name}Switch`).hidden = choice !== true;

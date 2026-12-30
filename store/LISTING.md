@@ -43,16 +43,21 @@ were taken with 1.2.1.
 > experimental. ChatGPT is optional and experimental: off unless you turn it on.
 >
 > Optional: a desktop notification when a run ends while you are not looking.
-> Off unless you turn it on. It names only the service.
+> Off unless you turn it on. It shows the conversation's name and the service;
+> the name can be turned off, and so can each service.
+>
+> The toolbar icon shows how many conversations are unread. Click it for the list
+> and go straight to the tab.
 >
 > Asks first: after installation a page explains what is examined, and the
 > extension does nothing until you agree. You can withdraw at any time from the
 > toolbar icon.
 >
 > What it examines on these pages: button labels, page attributes,
-> the page address and the tab icon, only to show the dot. A button label can contain a conversation title. It does not read the
+> the page address, the page title and the tab icon, only to show the dot, the list
+> and the notification. A button label can contain a conversation title. It does not read the
 > text of your conversations. Nothing is sent. Stored in your browser only:
-> your choice and, for each conversation with a red dot, a code made from its
+> your choices and, for each conversation with a red dot, a code made from its
 > address (a one-way hash) and the time, so that the dot survives a restart. No
 > account is needed.
 >
@@ -77,14 +82,16 @@ were taken with 1.2.1.
 > Claude Code（Web 版）と Cursor Web Agents で使えます。Claude チャットは試験的な対応です。
 > ChatGPT も任意で使えます（試験的、初期設定はオフ）。
 >
-> 見ていない間に作業が終わったとき、デスクトップ通知でも知らせられます（任意、初期設定はオフ）。通知に出るのは
-> サービス名だけです。
+> 見ていない間に作業が終わったとき、デスクトップ通知でも知らせられます（任意、初期設定はオフ）。通知には
+> 会話の名前とサービス名が出ます。名前は出さない設定にでき、サービスごとに止めることもできます。
+>
+> ツールバーのアイコンに未読の件数が出ます。押すと一覧が開き、そのタブへ移れます。
 >
 > インストール後に、調べる情報を説明する画面が開きます。同意するまで何も調べません。同意はツールバーの
 > アイコンからいつでも取り消せます。
 >
-> これらのページで調べるのは、ボタンのラベル、ページの属性、ページのアドレス、タブのアイコンです。
-> 点を表示するためだけに使います。ボタンのラベルには会話のタイトルが含まれることが
+> これらのページで調べるのは、ボタンのラベル、ページの属性、ページのアドレスとタイトル、タブのアイコンです。
+> 点、一覧、通知を表示するためだけに使います。ボタンのラベルには会話のタイトルが含まれることが
 > ありますが、会話の本文は読み取りません。データは送信しません。ブラウザの中にだけ、同意の選択と、
 > 赤い点が付いた会話ごとの符号（アドレスから作る、元に戻せないハッシュ）と時刻を保存し、再起動の後に
 > 赤い点を戻します。登録は不要です。
@@ -97,7 +104,7 @@ were taken with 1.2.1.
 
 **Single purpose**
 > Show on the tab icon whether an AI assistant in that tab is working or has
-> finished while the user was not looking.
+> finished while the user was not looking, and help the user get back to that tab.
 
 **Host access justification** (content script on `claude.ai`, `cursor.com/agents`, `cursor.com/projects`, and the last two on `www.cursor.com`)
 > The extension must run on these pages to detect whether a run is in progress,
@@ -107,7 +114,7 @@ were taken with 1.2.1.
 
 **`storage` justification**
 > Stores, on the device only, whether the user has agreed to or declined the data
-> use described on the consent page, and for each conversation with a red dot a
+> use described on the consent page, the notification settings, and for each conversation with a red dot a
 > shortened one-way hash of its id and a time, so that the dot can be restored
 > after a reload or restart. An entry is deleted when the conversation is viewed,
 > after 30 days, or when consent is withdrawn.
@@ -115,7 +122,8 @@ were taken with 1.2.1.
 **`notifications` justification** (optional permission)
 > Requested only when the user turns notifications on on the extension's page.
 > Shows a notification when a run has ended in a tab the user is not looking at.
-> It contains only the service name and a fixed sentence.
+> It contains the conversation's name from the page title (can be turned off), the
+> service name and a fixed sentence.
 
 **`scripting` and `https://chatgpt.com/*` justification** (both optional)
 > Requested together, only when the user turns ChatGPT on on the extension's page.
@@ -131,7 +139,7 @@ definition in the form, then:
 
 | Category | Answer | Reason |
 | --- | --- | --- |
-| Website content | Yes | button labels and page attributes are examined in memory |
+| Website content | Yes | button labels, page attributes and the page title are examined in memory; the title is shown to the user as the conversation's name |
 | Web history | Yes, unless the form's own definition excludes the current address | the FAQ counts the addresses a browser visits as browsing activity; the address of the open page is used in memory; for unread conversations a hash of the id and a time are stored on the device |
 | All others | No | not examined |
 
@@ -168,7 +176,7 @@ are true, because nothing leaves the browser.
 | Narrow single purpose, clearly described | Met: one function |
 | Narrowest permissions | Met: `storage` for the consent choice and the unread entries, `notifications`, `scripting` and `chatgpt.com` only on request, five match patterns on three hosts |
 | No remotely hosted code | Met: checked by `npm run package` |
-| Privacy fields, policy and behavior agree | Met: texts agree, policy for 1.2.0 must be on `main` before submission |
+| Privacy fields, policy and behavior agree | Met: texts agree, policy for 1.3.0 must be on `main` before submission |
 | Limited Use statement on a public page | Met: in `PRIVACY.md` |
 | Disclosure and consent in the product | Met since 1.0.2: consent page, off until agreed, can be withdrawn |
 | Accurate listing, no misleading claims or keyword spam | Unchecked services are labelled |

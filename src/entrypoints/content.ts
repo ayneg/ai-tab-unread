@@ -9,11 +9,13 @@ import { adapterFor } from '../adapters/sites.ts';
 import { chromeConsentStore, runWithConsent } from '../consent/consent.ts';
 import { TabController } from '../core/controller.ts';
 import { FaviconController, createCanvasBadgeRenderer } from '../core/favicon.ts';
+import { ThreadName } from '../core/thread-name.ts';
 import type { SiteAdapter } from '../core/types.ts';
 import { installDevDiagnostics } from '../dev/diagnostics.ts';
-import { isIsOpen } from '../notify/messages.ts';
+import { isDescribe, isIsOpen, type Described } from '../notify/messages.ts';
 import { CompletionReporter } from '../notify/reporter.ts';
 import { chatGptConsent } from '../sites/chatgpt.ts';
+import { serviceOf } from '../sites/services.ts';
 import { chromeUnreadStore } from '../unread/store.ts';
 import { UnreadSync } from '../unread/sync.ts';
 
@@ -37,21 +39,39 @@ function start(): () => void {
     },
     read: (doc, u) => adapterFor(u)?.read(doc, u) ?? { state: 'UNKNOWN', confidence: 'unknown' },
   };
+  const service = serviceOf(location.hostname);
+  const names = new ThreadName();
+  /** Undefined if the page has moved on to another conversation and that has not been noticed yet. */
+  const currentName = (): string | undefined => {
+    const url = new URL(location.href);
+    const key = adapterFor(url)?.read(document, url).conversationKey;
+    return key === controller.snapshot.conversationKey ? names.get(key, document.title) : undefined;
+  };
   const favicon = new FaviconController(document, createCanvasBadgeRenderer(document));
   const unread = new UnreadSync(chromeUnreadStore, (value) => controller.mark(value));
-  const reporter = new CompletionReporter(chromeUnreadStore.idOf, (message) => chrome.runtime.sendMessage(message));
+  const reporter = new CompletionReporter(chromeUnreadStore.idOf, (message) => {
+    const name = currentName();
+    return chrome.runtime.sendMessage({ ...message, ...(name === undefined ? {} : { name }) });
+  });
   const controller = new TabController({
     win: window,
     adapter: router,
     favicon,
     onState: (state) => {
+      names.update(state.conversationKey, document.title);
       unread.update(state);
       reporter.update(state);
     },
   });
-  // A click on a notification: is that conversation still open here?
-  const onMessage = (message: unknown, sender: chrome.runtime.MessageSender, respond: (open: boolean) => void): true | undefined => {
-    if (sender.id !== chrome.runtime.id || !isIsOpen(message)) return;
+  // A click on a notification: is that conversation still open here? The list of unread conversations: which one is open?
+  const onMessage = (message: unknown, sender: chrome.runtime.MessageSender, respond: (answer: boolean | Described | undefined) => void): true | undefined => {
+    if (sender.id !== chrome.runtime.id) return;
+    if (isDescribe(message)) {
+      const name = currentName();
+      void reporter.currentId().then((id) => respond(id === undefined || !service ? undefined : { id, service, ...(name === undefined ? {} : { name }) }));
+      return true;
+    }
+    if (!isIsOpen(message)) return;
     void reporter.currentId().then((id) => respond(id === message.id));
     return true;
   };

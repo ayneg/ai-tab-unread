@@ -52,6 +52,15 @@ export const chromeUnreadStore: UnreadStore = {
   },
 };
 
+/** Ids of the unread conversations, newest first. */
+export async function listUnread(): Promise<string[]> {
+  const now = Date.now();
+  return Object.entries(await chrome.storage.local.get(null))
+    .filter(([key, value]) => key.startsWith(PREFIX) && isCurrent(value, now))
+    .sort(([, a], [, b]) => Number(b) - Number(a))
+    .map(([key]) => key.slice(PREFIX.length));
+}
+
 /** Deletes old and damaged entries, or all of them when there is no consent. */
 export async function tidyUnread(agreed: boolean): Promise<void> {
   const now = Date.now();
