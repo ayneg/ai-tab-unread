@@ -22,9 +22,11 @@ const tidy = (): void => {
  * agreement, and what belongs to the old one would stay.
  */
 const cleanUp = async (choice: boolean | undefined): Promise<void> => {
+  // First, so that reports already received are void from now on.
+  const forgotten = choice === false ? notifier.forget() : undefined;
   await tidyUnread(choice === true);
   if (choice !== false) return;
-  await notifier.forget();
+  await forgotten;
   await Promise.all([chromeNotificationSwitch.turnOff(), chromeChatGptSwitch.turnOff()]);
 };
 /** One after another, so that a registration is never made twice. */

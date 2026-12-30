@@ -48,17 +48,21 @@ const PREFIX = 'tab-';
 export class Notifier {
   /** Reports are handled one after another, so that twins see each other's record. */
   private queue: Promise<unknown> = Promise.resolve();
+  /** Changes with `forget`: a report received before it is void, even if everything is allowed again by now. */
+  private epoch = 0;
 
   constructor(private readonly deps: NotifierDeps) {}
 
   onMessage(message: unknown, sender: Sender): Promise<void> {
     const service = SERVICES[sender.host];
     if (!service || !isCompleted(message)) return Promise.resolve();
-    return this.run(() => this.completed(message, sender.tabId, service));
+    const { epoch } = this;
+    return this.run(() => this.completed(message, sender.tabId, service, async () => epoch === this.epoch && (await this.deps.allowed())));
   }
 
   /** After notifications were turned off or consent was withdrawn. Waits for a report in progress, which could save its record again. */
   forget(): Promise<void> {
+    this.epoch++;
     return this.run(() => this.deps.forget());
   }
 
@@ -79,9 +83,9 @@ export class Notifier {
     if (await this.deps.ask(tabId, { type: 'is-open', ...(latest.id === undefined ? {} : { id: latest.id }) })) await this.deps.focus(tabId);
   }
 
-  private async completed({ id, startedAt, endedAt }: Completed, tabId: number, service: string): Promise<void> {
+  private async completed({ id, startedAt, endedAt }: Completed, tabId: number, service: string, allowed: () => Promise<boolean>): Promise<void> {
     const { deps } = this;
-    if (!(await deps.allowed())) return;
+    if (!(await allowed())) return;
     const records = await deps.load();
     const key = id ?? `${PREFIX}${tabId}`;
     const last = records[key];
@@ -97,10 +101,10 @@ export class Notifier {
     const newest = Object.entries(records).sort(([, a], [, b]) => b.at - a.at);
     await deps.save(Object.fromEntries(newest.slice(0, MAX_RECORDS)));
     // Turned off or withdrawn meanwhile: the records may have been deleted just before they were saved.
-    if (!(await deps.allowed())) return deps.forget();
+    if (!(await allowed())) return deps.forget();
     const notificationId = `${PREFIX}${tabId}`;
     await deps.show(notificationId, service);
-    if (await deps.allowed()) return;
+    if (await allowed()) return;
     await deps.forget();
     await deps.clear(notificationId);
   }

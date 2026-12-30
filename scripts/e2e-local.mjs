@@ -622,6 +622,19 @@ async function notificationTiming() {
     await again(same);
     check('notification timing: start and end in the same ms, sent twice -> one', (await count(before + 2)) === before + 1);
 
+    // Consent is withdrawn and given again while a report is being prepared, which takes longer than usual here.
+    await sleep(SETTLE_MS);
+    await a.inExtension(`{ const digest = crypto.subtle.digest.bind(crypto.subtle); crypto.subtle.digest = async (...x) => { globalThis.preparing = (globalThis.preparing ?? 0) + 1; await new Promise((r) => setTimeout(r, 4000)); return digest(...x); }; }`);
+    const quiet = (await log()).length;
+    const heard = await sw.js('JSON.stringify(got)');
+    await a.js('run(1500)');
+    await sleep(4500); // the run, and the second before a report is prepared
+    await page.flip();
+    await sleep(5500);
+    check('notification timing: withdrawn and agreed again while a report is being prepared -> not sent', (await log()).length === quiet && (await sw.js('JSON.stringify(got)')) === heard, `${(await log()).length - quiet} shown`);
+    await a.reload(); // the usual speed again
+    await sleep(SETTLE_MS);
+
     // The record of a completion is being written when the user withdraws.
     const shown = (await log()).length;
     await sleep(SETTLE_MS);

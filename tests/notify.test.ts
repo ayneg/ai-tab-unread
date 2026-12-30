@@ -70,6 +70,24 @@ describe('CompletionReporter', () => {
     expect(sent.every((m) => isCompleted({ ...m, id: A }))).toBe(true);
   });
 
+  it.each<[string, () => void, () => void]>([
+    ['consent withdrawn', () => reporter.stop(), () => undefined],
+    ['viewed, and another run ended since', () => send({ type: 'visibility', observed: true }), () => (send({ type: 'visibility', observed: false }), run())],
+  ])('%s while the id is being computed -> that end is not reported', async (_, happens, then) => {
+    let finish: (id: string) => void = () => undefined;
+    state = initialState(false);
+    reporter = new CompletionReporter(() => new Promise((r) => (finish = r)), (m) => Promise.resolve(sent.push(m)));
+    see('IDLE');
+    run();
+    await wait();
+    const first = finish;
+    happens();
+    then();
+    first(A);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(sent).toEqual([]);
+  });
+
   it('none for a watched end, an unclear page, a restored dot or IDLE alone', async () => {
     send({ type: 'visibility', observed: true });
     run();
@@ -222,10 +240,30 @@ describe('Notifier', () => {
     expect([shown, records]).toEqual([[], {}]);
   });
 
+  it.each(['allowed', 'load', 'save', 'show'] as const)('withdrawn during %s and allowed again at once -> nothing kept or left on screen', async (step) => {
+    const onScreen = new Set<string>();
+    deps.show = (id) => Promise.resolve(void onScreen.add(id));
+    deps.clear = (id) => Promise.resolve(void onScreen.delete(id));
+    const original = deps[step] as (...args: unknown[]) => Promise<unknown>;
+    let entered: () => void = () => undefined;
+    let go: () => void = () => undefined;
+    const [reached, waiting] = [new Promise<void>((r) => (entered = r)), new Promise<void>((r) => (go = r))];
+    Object.assign(deps, { [step]: async (...args: unknown[]) => (entered(), await waiting, original(...args)) });
+    const notifier = new Notifier(deps);
+    const reported = report(1, [10, 20], A, 'claude.ai', notifier);
+    await reached;
+    const forgotten = notifier.forget(); // `allowed` stays true: consent and permission were given again
+    go();
+    await Promise.all([reported, forgotten]);
+    expect([[...onScreen], records]).toEqual([[], {}]);
+  });
+
   it('forget() waits for a report in progress', async () => {
     const notifier = new Notifier(deps);
     await Promise.all([report(1, [10, 20], A, 'claude.ai', notifier), notifier.forget()]);
-    expect([shown.length, records]).toEqual([1, {}]);
+    expect([shown, records]).toEqual([[], {}]);
+    await report(1, [30, 40], A, 'claude.ai', notifier);
+    expect(shown).toHaveLength(1); // later ones are announced
   });
 
   it('foreign or malformed messages are ignored', async () => {

@@ -19,6 +19,9 @@ export class CompletionReporter {
   private started = 0;
   /** One per completion: the next run may start, or even end, before the last one is reported. */
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
+  /** Changes when the reports under way are void. */
+  private epoch = 0;
+  private stopped = false;
 
   constructor(
     private readonly idOf: (conversationKey: string) => Promise<string>,
@@ -27,11 +30,12 @@ export class CompletionReporter {
 
   /** Call with the state after every event. */
   update({ conversationKey, observed, unread, eventSeq, runtime, since }: Seen): void {
+    if (this.stopped) return;
     const prev = this.last;
     this.last = { conversationKey, observed, unread, eventSeq, runtime, since };
     // The clock all tabs share, unlike `since`.
     if (runtime === 'WORKING' && since !== prev.since) [this.startedAt, this.started] = [Date.now(), performance.now()];
-    if (!unread) this.stop(); // viewed, or another conversation
+    if (!unread) this.cancel(); // viewed, or another conversation
     else if (eventSeq > prev.eventSeq && !observed) {
       const endedAt = Date.now();
       // The clock may have been set back during the run.
@@ -50,14 +54,22 @@ export class CompletionReporter {
     return conversationKey === undefined ? undefined : this.idOf(conversationKey);
   }
 
+  /** For good: consent given again later is another reporter's, and nothing of this one may be sent then. */
   stop(): void {
+    this.stopped = true;
+    this.cancel();
+  }
+
+  private cancel(): void {
+    this.epoch++;
     for (const timer of this.timers) clearTimeout(timer);
     this.timers.clear();
   }
 
   private async report(times: Pick<Completed, 'startedAt' | 'endedAt'>): Promise<void> {
+    const { epoch } = this;
     const id = await this.currentId();
-    if (!this.last.unread) return;
+    if (epoch !== this.epoch) return;
     await this.send({ type: 'completed', ...times, ...(id === undefined ? {} : { id }) });
   }
 }
