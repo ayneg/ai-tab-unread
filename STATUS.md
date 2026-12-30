@@ -47,7 +47,8 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
 - **Asked again after 1.0.3.** The older consent text said that nothing but the choice is stored, so that agreement does not cover 1.0.4.
 - **Notifications: the optional permission is the switch.** No separate setting can disagree with it. The tab reports a completion
   1 s after it, if its red dot is still there, so one that is seen at once is not announced. A conversation has one run
-  at a time, so within 90 s the worker drops a report of a run that started before the last reported one had ended: it is the same run, seen by another tab. It keeps that in `storage.session`, as Chrome may stop it at any time.
+  at a time, so the worker drops a report of a run that started before the last reported one had ended: it is the same run, seen by another tab. If its end
+  was seen over 90 s later, it counts as a new one. A report whose end is not later than the last one is always dropped. It keeps the times in `storage.session`, as Chrome may stop it at any time.
 - **ChatGPT: the optional host permission is the switch**, so nobody is asked for more at an update. Chrome does not stop scripts in open
   tabs when a permission goes, so the worker mirrors it into `storage.local`, which those scripts watch together with the consent.
 - **Dot of 20 of the icon's 32 pixels** (14 before 1.2.1). Compared at tab size on light and dark: larger ones hide which site it is.
@@ -67,8 +68,9 @@ Cursor Projects. 1.0.3 is built from `78618ad`; it is not on the Releases page a
   The green dot goes away that much later too. Leaving the tab during the 5 s counts as having seen the end.
 
 ## Known limitations
-- Two tabs of one conversation: if a hidden tab misses the gap between two runs within 90 s and only that tab reports the second end, there is no
+- Two tabs of one conversation: if a hidden tab misses the gap between two runs that end within 90 s and only that tab reports the second end, there is no
   notification for it. If one tab gets the page's updates seconds late, one end can be announced twice.
+- Runs of one conversation in one tab share a notification: a new one takes the place of the last.
 - A notification stays in the system's list after the conversation has been viewed; only turning notifications off or withdrawing removes it.
 - A conversation watched to its end in one tab can turn red if a second, hidden tab of it notices the end only after the user has left.
 - A new chat has no id yet: if the tab is closed before the address gets one, its red dot is not kept.

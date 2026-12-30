@@ -15,8 +15,8 @@ type Seen = Pick<TabState, 'conversationKey' | 'observed' | 'unread' | 'eventSeq
 export class CompletionReporter {
   private last: Seen = { conversationKey: undefined, observed: false, unread: false, eventSeq: 0, runtime: 'UNKNOWN', since: 0 };
   private startedAt = 0;
-  private endedAt = 0;
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  /** One per completion: the next run may start, or even end, before the last one is reported. */
+  private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
   constructor(
     private readonly idOf: (conversationKey: string) => Promise<string>,
@@ -29,11 +29,14 @@ export class CompletionReporter {
     this.last = { conversationKey, observed, unread, eventSeq, runtime, since };
     // The clock all tabs share, unlike `since`.
     if (runtime === 'WORKING' && since !== prev.since) this.startedAt = Date.now();
-    if (eventSeq > prev.eventSeq) this.endedAt = Date.now();
     if (!unread) this.stop(); // viewed, or another conversation
     else if (eventSeq > prev.eventSeq && !observed) {
-      this.stop();
-      this.timer = setTimeout(() => void this.report().catch(() => undefined), DELAY_MS);
+      const times = { startedAt: this.startedAt, endedAt: Date.now() };
+      const timer = setTimeout(() => {
+        this.timers.delete(timer);
+        void this.report(times).catch(() => undefined);
+      }, DELAY_MS);
+      this.timers.add(timer);
     }
   }
 
@@ -44,14 +47,13 @@ export class CompletionReporter {
   }
 
   stop(): void {
-    clearTimeout(this.timer);
-    this.timer = undefined;
+    for (const timer of this.timers) clearTimeout(timer);
+    this.timers.clear();
   }
 
-  private async report(): Promise<void> {
-    const { startedAt, endedAt } = this;
+  private async report(times: Pick<Completed, 'startedAt' | 'endedAt'>): Promise<void> {
     const id = await this.currentId();
     if (!this.last.unread) return;
-    await this.send({ type: 'completed', startedAt, endedAt, ...(id === undefined ? {} : { id }) });
+    await this.send({ type: 'completed', ...times, ...(id === undefined ? {} : { id }) });
   }
 }

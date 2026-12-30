@@ -49,6 +49,18 @@ describe('CompletionReporter', () => {
     expect(sent[1]?.startedAt).toBeGreaterThan(endedAt);
   });
 
+  it('the next run starts, or ends too, before the report -> each run with its own times', async () => {
+    const step = (s: 'IDLE' | 'WORKING', ms: number): number => {
+      vi.advanceTimersByTime(ms);
+      at += ms;
+      send({ type: 'observation', at, observation: { state: s, confidence: 'observed', conversationKey: 'k' } });
+      return Date.now();
+    };
+    const times = [step('WORKING', 5000), step('IDLE', 5000), step('WORKING', 300), step('IDLE', 300), step('WORKING', 300)];
+    await wait();
+    expect(sent.map((m) => [m.startedAt, m.endedAt])).toEqual([times.slice(0, 2), times.slice(2, 4)]);
+  });
+
   it('none for a watched end, an unclear page, a restored dot or IDLE alone', async () => {
     send({ type: 'visibility', observed: true });
     run();
@@ -132,6 +144,31 @@ describe('Notifier', () => {
     now += 5000;
     await report(2, [21, 25]);
     expect(shown).toEqual(['tab-1 Claude', 'tab-2 Claude']);
+  });
+
+  it.each<[string, number, [number, number]]>([
+    ['the same report 91 s later', 91_000, [10, 20]],
+    ['the same report a day later', 86_400_000, [10, 20]],
+    ['an older run, reported late', 5000, [1, 9]],
+  ])('%s -> none', async (_, later, times) => {
+    await report(1, [10, 20]);
+    now += later;
+    await report(1, times);
+    await report(2, times);
+    expect(shown).toHaveLength(1);
+  });
+
+  it('a run that started and ended in the same millisecond, sent twice -> one', async () => {
+    await report(1, [20, 20]);
+    await report(1, [20, 20]);
+    expect(shown).toHaveLength(1);
+  });
+
+  it('the clock was set back -> runs are announced', async () => {
+    await report(1, [10, 20]);
+    now = 15_000;
+    await report(1, [12, 14]);
+    expect(shown).toHaveLength(2);
   });
 
   it('a second tab that missed the gap between two runs is heard again after a while', async () => {

@@ -3,7 +3,7 @@
 // interception, so no request reaches claude.ai or cursor.com and no account is
 // used. This verifies the extension plumbing, NOT the live-site selectors.
 //
-//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects persistence notifications chatgpt]
+//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects persistence notifications notification-timing chatgpt]
 //   npm run build:dev && npm run e2e:dev [-- ... render]
 //   CHROME_PATH=/path/to/chrome  browser binary (required unless a default exists)
 //   HEADFUL=1                    show the window
@@ -110,7 +110,7 @@ const SERVICES = {
 };
 const PROJECT = 'https://cursor.com/projects/fixture';
 // `render` needs the dev hook.
-const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', 'persistence', 'notifications', 'chatgpt', ...(dev ? ['render'] : [])];
+const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', 'persistence', 'notifications', 'notification-timing', 'chatgpt', ...(dev ? ['render'] : [])];
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const selected = all.filter((name) => only.length === 0 || only.includes(name));
 if (selected.length === 0) throw new Error(`Unknown part; use: ${all.join(', ')}`);
@@ -139,6 +139,8 @@ const reports = [];
 const requested = new Set();
 /** Finished page loads per tab. */
 const loads = new Map();
+/** Where the content script runs, per tab. */
+const worlds = new Map();
 let nextId = 0;
 const pending = new Map();
 let buf = '';
@@ -169,6 +171,9 @@ function onMessage(m) {
     pending.delete(m.id);
     if (m.error) p?.fail(new Error(`${p.method}: ${m.error.message}`));
     else p?.ok(m.result);
+  } else if (m.method === 'Runtime.executionContextCreated') {
+    const { origin, uniqueId, auxData } = m.params.context;
+    if (auxData?.type === 'isolated' && origin.startsWith('chrome-extension:')) worlds.set(m.sessionId, uniqueId);
   } else if (m.method === 'Fetch.requestPaused') {
     const { pathname, searchParams } = new URL(m.params.request.url);
     requested.add(`${m.params.request.method} ${pathname}`);
@@ -225,6 +230,11 @@ async function openTab(url, newWindow = false, front = undefined) {
       if ((await until(() => (loads.get(sessionId) ?? 0) > n, 10_000)) === undefined) throw new Error('reload did not finish');
     },
     shown: () => js('shown()'),
+    /** Evaluates where the content script runs, with its access to the extension. */
+    inExtension: async (expression) => {
+      const r = await send('Runtime.evaluate', { expression, awaitPromise: true, uniqueContextId: worlds.get(sessionId) }, sessionId);
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+    },
     dev: async (command) => {
       const n = reports.length;
       await js(`new Image().src = 'data:,'; void document.dispatchEvent(new CustomEvent('ai-tab-unread-dev', { detail: '${command}' }))`);
@@ -567,6 +577,54 @@ async function withEverythingGranted(test) {
   }
 }
 
+/** Reports that come close together, twice or while the user withdraws. */
+async function notificationTiming() {
+  const front = await openTab();
+  await withEverythingGranted(async (page) => {
+    const a = await openTab('https://claude.ai/code/a', false, front);
+    const sw = await worker();
+    await sw.js(`globalThis.log = []; chrome.runtime.onMessage.addListener((m) => { if (m.type === 'completed') globalThis.got = [m]; }); { const create = chrome.notifications.create; chrome.notifications.create = (id, o) => { log.push(id); return create.call(chrome.notifications, id, o); }; }`);
+    const log = async () => JSON.parse(await sw.js('JSON.stringify(log)'));
+    const count = async (n) => {
+      await until(async () => (await log()).length >= n, 6000);
+      await sleep(1500);
+      return (await log()).length;
+    };
+    await sleep(SETTLE_MS);
+    await a.js('run(1500).then(() => new Promise((r) => setTimeout(r, 900))).then(() => void run(4000))');
+    check('notification timing: the next run starts right after the end -> the end is announced', (await count(1)) === 1);
+    check('notification timing: that run ends too -> second one', (await count(2)) === 2);
+
+    // The report itself, once more: at once, 91 s later by the worker's clock, and with equal times.
+    const [report] = JSON.parse(await sw.js('JSON.stringify(got)'));
+    const again = (change = {}) => a.inExtension(`chrome.runtime.sendMessage(${JSON.stringify({ ...report, ...change })})`);
+    let before = (await log()).length;
+    await again();
+    await sw.js(`{ const now = Date.now; Date.now = () => now() + 91_000; }`);
+    await again();
+    check('notification timing: same report again, at once and after 91 s -> none', (await count(before + 1)) === before);
+    before = (await log()).length;
+    const same = { startedAt: report.endedAt + 1, endedAt: report.endedAt + 1 };
+    await again(same);
+    await again(same);
+    check('notification timing: start and end in the same ms, sent twice -> one', (await count(before + 2)) === before + 1);
+
+    // The record of a completion is being written when the user withdraws.
+    const shown = (await log()).length;
+    await sleep(SETTLE_MS);
+    await sw.js(`{ const area = chrome.storage.session, set = area.set; area.set = async (x) => { globalThis.saving = true; await new Promise((r) => setTimeout(r, 1500)); await set.call(area, x); globalThis.saved = true; }; }`);
+    await a.js('run(1500)');
+    await until(() => sw.js('globalThis.saving === true'), 6000);
+    await page.choose('withdraw');
+    const written = await until(() => sw.js('globalThis.saved === true'), 4000);
+    await sleep(500);
+    const kept = await sw.js('chrome.storage.session.get().then((s) => JSON.stringify(s))');
+    check('notification timing: withdrawn while a record is being written -> nothing kept or shown', written !== undefined && kept === '{}' && (await count(0)) === shown, `${written} ${kept}`);
+    await a.close();
+  });
+  await front.close();
+}
+
 /** ChatGPT: nothing before it is turned on, then the same scenarios as the other services. */
 async function chatGpt() {
   const url = 'https://chatgpt.com/c/fixture';
@@ -673,16 +731,7 @@ async function notifications() {
     await sleep(500);
     check('notifications: click after the tab was closed -> nothing happens', (await front.js('document.visibilityState')) === 'visible');
 
-    // The record of a completion is being written when the user withdraws.
-    await sleep(SETTLE_MS);
-    await sw.js(`{ const area = chrome.storage.session, set = area.set; area.set = async (x) => { globalThis.saving = true; await new Promise((r) => setTimeout(r, 1500)); await set.call(area, x); globalThis.saved = true; }; }`);
-    await a.js('run(1500)');
-    await until(() => sw.js('globalThis.saving === true'), 6000);
     await page.choose('withdraw');
-    const written = await until(() => sw.js('globalThis.saved === true'), 4000);
-    await sleep(500);
-    const kept = await sw.js('chrome.storage.session.get().then((s) => JSON.stringify(s))');
-    check('notifications: withdrawn while a record is being written -> nothing kept or shown', written !== undefined && kept === '{}' && (await log()).length === 5, `${written} ${kept}`);
     await a.js('run(1500)');
     check('notifications: consent withdrawn -> cleared, none any more', (await count(6)) === 5 && (await sw.js('chrome.notifications.getAll().then((all) => Object.keys(all).length)')) === 0);
     for (const t of [a, twin]) await t.close();
@@ -732,6 +781,7 @@ try {
     else if (name === 'cursor-projects') await projects();
     else if (name === 'persistence') await persistence();
     else if (name === 'notifications') await notifications();
+    else if (name === 'notification-timing') await notificationTiming();
     else if (name === 'chatgpt') await chatGpt();
     else await scenarios(name, SERVICES[name]);
   }

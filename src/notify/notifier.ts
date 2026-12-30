@@ -7,7 +7,7 @@
 
 import { isCompleted, type Completed, type IsOpen } from './messages.ts';
 
-/** Another tab of the conversation can report the same run this much later (hidden tabs are slowed down). */
+/** Another tab of the conversation can see the end of the same run this much later (hidden tabs are slowed down). */
 export const TWIN_MS = 90_000;
 const MAX_RECORDS = 100;
 
@@ -86,9 +86,12 @@ export class Notifier {
     const key = id ?? `${PREFIX}${tabId}`;
     const last = records[key];
     const now = deps.now();
-    // A conversation has one run at a time, so a run that started before the last
-    // one had ended is that same run, seen by a second tab or sent twice.
-    if (last && startedAt < last.endedAt && now - last.at < TWIN_MS) return;
+    // Only the times of the runs count, not when the report arrives. (An end in the future: the clock was set back.)
+    if (last && last.endedAt <= now) {
+      if (endedAt <= last.endedAt) return; // sent twice, or an older run
+      // A conversation has one run at a time, so one that started before the last had ended is the same, seen by a second tab.
+      if (startedAt < last.endedAt && endedAt - last.endedAt < TWIN_MS) return;
+    }
     records[key] = { tabId, at: now, endedAt, ...(id === undefined ? {} : { id }) };
     const newest = Object.entries(records).sort(([, a], [, b]) => b.at - a.at);
     await deps.save(Object.fromEntries(newest.slice(0, MAX_RECORDS)));
