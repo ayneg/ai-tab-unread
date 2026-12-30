@@ -1,7 +1,6 @@
 # Status
 
-1.0.0 was released on GitHub on 2026-12-25.
-The next release is 1.3.0. It contains everything from the versions in between, which were not released:
+1.0.0 was released on GitHub on 2026-12-25, 1.3.0 on 2026-12-31, built from `325ce7c`. It contains everything from the versions in between, which were not released:
 - 1.0.1: Japanese description for the Chrome Web Store. 1.0.2: the consent page the store policy asks for. 1.0.3: Cursor Projects.
 - 1.0.4: red dots are kept across reloads, restarts and updates. 1.1.0: optional desktop notifications. 1.2.0: ChatGPT, optional and experimental.
 - 1.2.1: a larger dot, setup with one button and one question from Chrome, and "!" on the toolbar icon until the user has answered. 1.2.2: a withdrawal is cleaned up even if the page closes at once. 1.2.3 and 1.2.4: five faults in notifications, 1.2.5 and 1.2.6: races around consent and a clock set back; all found by independent checks.
@@ -22,10 +21,14 @@ Nothing is in the Chrome Web Store yet.
 - 1.2.1 (`e44b71e`), Chrome 159 on macOS 27.2, Japanese UI: the maintainer reported on 2026-12-29 that all twelve live checks went as expected:
   setup with one question from Chrome, the dot's size, ChatGPT (background, watched, stopped, new chat, two tabs, moving between pages),
   Claude Code and Cursor, notifications, a restart of Chrome, turning ChatGPT off and withdrawing. One overall answer, not a log per scenario.
+- 1.3.0 (`325ce7c`) on the live sites, on macOS: the maintainer reported that one background run each in Claude Code, Cursor and ChatGPT went as expected:
+  the dots, the number on the toolbar icon, the conversation's name in the notification and in the list, and going to a tab from the list. One overall answer.
+- 1.3.0 in Chrome 159 with a window, on artificial pages: consent, the three services, number, list, notifications, a restart and a withdrawal, also with another window in front.
 
 ## Not verified yet
-- 1.3.0 on the live sites. Above all the form of the page titles: which one each site uses, and that it follows the open conversation, is assumed, not recorded.
-- 1.2.2 to 1.2.6 by hand. They differ from 1.2.1 in what happens around a withdrawal and in how notifications tell two runs apart.
+- The form of the page titles was not recorded, so the names are checked only for the conversations of that one live check. Notifications per service, a withdrawal
+  and a restart of Chrome with 1.3.0 on the live sites.
+- What 1.2.2 to 1.2.6 changed, by hand: what happens around a withdrawal and how notifications tell two runs apart.
 - ChatGPT: errors, voice, canvas, the English UI. Any page state other than the two recorded ones gives no dot.
 - Restoring red dots with many tabs, little memory or Memory Saver. With Chrome's own session restore (Chromium on Linux, 10 unread background
   tabs, artificial pages) all 10 were back within 12 s without opening a tab.
