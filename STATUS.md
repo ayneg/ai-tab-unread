@@ -1,13 +1,11 @@
 # Status
 
 1.0.0 was released on GitHub on 2026-12-25.
-The next release is 1.2.6, built from `9f3bfe6`. It contains everything from the versions in between, which were not released:
+The next release is 1.3.0. It contains everything from the versions in between, which were not released:
 - 1.0.1: Japanese description for the Chrome Web Store. 1.0.2: the consent page the store policy asks for. 1.0.3: Cursor Projects.
 - 1.0.4: red dots are kept across reloads, restarts and updates. 1.1.0: optional desktop notifications. 1.2.0: ChatGPT, optional and experimental.
 - 1.2.1: a larger dot, setup with one button and one question from Chrome, and "!" on the toolbar icon until the user has answered. 1.2.2: a withdrawal is cleaned up even if the page closes at once. 1.2.3 and 1.2.4: five faults in notifications, 1.2.5 and 1.2.6: races around consent and a clock set back; all found by independent checks.
-
-1.3.0 is implemented on top of it, but not a release candidate yet: number of unread conversations on the toolbar icon, a list of them that leads to their tabs,
-the conversation's name in notifications, and notifications per service.
+- 1.3.0: number of unread conversations on the toolbar icon, a list of them that leads to their tabs, the conversation's name in notifications, and notifications per service.
 
 Nothing is in the Chrome Web Store yet.
 
