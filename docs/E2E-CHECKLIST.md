@@ -18,7 +18,7 @@ Dev console (page console of the AI tab):
 ```js
 aiTab = (c) => { new Image().src = 'data:,'; document.dispatchEvent(new CustomEvent('ai-tab-unread-dev', { detail: c })) }
 aiTab('status')   // build SHA, detected state, icon type/sizes, CSP block count
-aiTab('unread')   // force red      aiTab('working')  // force green
+aiTab('unread')   // force red      aiTab('working')  // force green   aiTab('waiting')  // force yellow
 aiTab('clear')    // original icon  aiTab('auto')     // back to the detected state
 ```
 
@@ -46,7 +46,7 @@ page text, ids or full labels. `copy(aiTabUnreadReport())` copies the record;
       steps for longer than ~0.3 s (it would produce an early mark).
 - [ ] While a response is running, which element/attribute proves WORKING?
       (e.g. enabled `button[aria-label="Stop response"]`, `data-is-streaming`)
-- [ ] Rendering alone: `aiTab('unread')`, `'working'`, `'clear'` show red, green and the
+- [ ] Rendering alone: `aiTab('unread')`, `'working'`, `'waiting'`, `'clear'` show red, green, yellow and the
       original icon in the tab strip. `blockedDataImages` above 0 means the page's CSP
       forbids the dot: the href changes but nothing is drawn.
 - [ ] Claude Code Web: open a session directly in a background tab → no dot once
@@ -70,7 +70,7 @@ page text, ids or full labels. `copy(aiTabUnreadReport())` copies the record;
 ## 1. Core scenarios (each of: Claude chat, Claude Code Web, Cursor Web Agents)
 - [ ] While a run is in progress, viewed or not → green dot; no green when idle.
 - [ ] Unread tab with a follow-up run → stays red until viewed, then green.
-- [ ] Approval prompt / needs input during a run → record the color shown.
+- [ ] Approval prompt / needs input during a run → Claude Code Web: see 1e. Others: record the color shown.
 - [ ] Start a run → switch to another tab in the same window → run finishes →
       red dot appears (note delay).
 - [ ] Return to the tab → dot clears, original favicon restored.
@@ -91,6 +91,15 @@ page text, ids or full labels. `copy(aiTabUnreadReport())` copies the record;
 - [ ] Open a worker inside the Project and go back → the color follows the whole Project.
 - [ ] The same with Cursor in English.
 - [ ] An ordinary agent under `/agents` behaves as before.
+
+## 1e. Waiting for the user (1.4.0 and later, Claude Code Web)
+- [ ] A permission, a question with choices, a plan: each in the background → yellow, no notification.
+- [ ] Open the tab without answering, leave again → still yellow.
+- [ ] Answer, leave → green, then red at the end, one notification, gone when viewed.
+- [ ] Red dot, then a follow-up run that waits → yellow. Answered from another device, tab not viewed → red again; viewed → green.
+- [ ] Reload the tab while it waits → yellow again.
+- [ ] A dialog or menu of the site opened while idle → no yellow.
+- [ ] Deny, or stop the run at the prompt → no yellow left.
 
 ## 1c. Red dots that survive (1.0.4 and later)
 - [ ] Update from 1.0.3 → the consent page opens and asks again; no dots until agreed.

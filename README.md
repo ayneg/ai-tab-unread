@@ -11,17 +11,19 @@ elsewhere.
 | Dot | Meaning |
 | --- | --- |
 | green | the AI is working |
+| yellow | it is waiting for you: a permission, a question with choices or a plan (Claude Code on the web only) |
 | red | it finished while you were **not** looking |
 | none | idle, already viewed, or state unknown |
 
 The red dot stays until you view the tab, even if another run starts. Then the
-site's original icon comes back.
+site's original icon comes back. Yellow stays until you have answered, also while you view the tab, and is shown
+instead of red if both apply.
 
 ## Supported services
 
 | Service | Pages | Status |
 | --- | --- | --- |
-| Claude Code on the web | `claude.ai/code` | Main scenario checked on the live site |
+| Claude Code on the web | `claude.ai/code` | Main scenario checked on the live site. Yellow is new in 1.4.0: its marker was recorded on the live site in Japanese, the dot itself was checked only on artificial pages |
 | Cursor Web Agents | `cursor.com/agents` | Main scenario checked on the live site, Japanese UI. English UI not checked yet |
 | Cursor Projects | `cursor.com/projects` | New in 1.0.3: green while the main agent or any of its workers runs. Reported working on the live site by the maintainer; details in the checklist |
 | Claude chat | rest of `claude.ai` | Experimental: not checked on the live site |
@@ -131,16 +133,18 @@ AI のタブのアイコンに小さな点を付ける Chrome 拡張機能です
 | 点 | 意味 |
 | --- | --- |
 | 緑 | AI が作業中 |
+| 黄 | あなたの対応を待っている：許可、選択式の質問、計画の承認（Claude Code の Web 版のみ） |
 | 赤 | **見ていない間に**完了した |
 | なし | 待機中、確認済み、または状態が不明 |
 
 赤い点は、次の作業が始まっても、タブを見るまで残ります。タブを見ると元のアイコンに戻ります。
+黄色い点は、タブを見ても、対応するまで残ります。赤と重なるときは黄を表示します。
 
 ### 対応サービス
 
 | サービス | 対象ページ | 状況 |
 | --- | --- | --- |
-| Claude Code（Web 版） | `claude.ai/code` | 主要な動作を実際の画面で確認済み |
+| Claude Code（Web 版） | `claude.ai/code` | 主要な動作を実際の画面で確認済み。黄は 1.4.0 で追加。目印は実際の画面（日本語表示）で記録し、点の表示は人工のページだけで確認 |
 | Cursor Web Agents | `cursor.com/agents` | 主要な動作を実際の画面で確認済み（日本語表示）。英語表示は未確認 |
 | Cursor Projects | `cursor.com/projects` | 1.0.3 で追加。親か子のエージェントが1つでも作業中なら緑。実際の画面で動作したと管理者が報告（詳細はチェックリスト） |
 | Claude チャット | 上記以外の `claude.ai` | 試験的。実際の画面では未確認 |

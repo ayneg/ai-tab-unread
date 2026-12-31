@@ -32,6 +32,11 @@ export const claudeCode = createDomAdapter({
   // Live recording 2026-12-24: aria-busy="true" spans the whole run, while
   // data-is-streaming comes and goes within it. A stop-like button is enabled
   // even when idle, so button labels must NOT count as WORKING here.
+  // Live recording 2026-12-31 (Japanese UI): this attribute is there exactly
+  // while a permission prompt, a question with choices or a plan waits for the
+  // user, also in a hidden tab, and does not depend on the language. aria-busy
+  // stays "true" meanwhile. Other kinds of waiting are not recorded.
+  waitingSelectors: ['[data-approval-card-root]'],
   workingSelectors: ['[aria-busy="true"]', '[data-is-streaming="true"]'],
   idleSelectors: ['[contenteditable="true"]', 'textarea'],
 });

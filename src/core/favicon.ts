@@ -17,6 +17,7 @@ export type BadgeRenderer = (originalHref: string, color: string) => Promise<str
 
 export const COLORS: Readonly<Record<Exclude<Indicator, 'none'>, string>> = {
   working: '#30a46c', // provisional green
+  waiting: '#ffc53d',
   unread: '#e5484d',
 };
 

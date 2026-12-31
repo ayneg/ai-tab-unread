@@ -11,6 +11,12 @@ export const disabledStopButton = '<main><textarea></textarea><button aria-label
 /** Claude Code Web: a stop-like button is always present (live recording 2026-12-24). */
 export const codeWeb = (busy: boolean, streaming: boolean): string =>
   `<main><div aria-busy="${busy}"></div><div data-is-streaming="${streaming}"></div><textarea></textarea><button aria-label="Stop">■</button></main>`;
+/** What Claude Code Web shows while it waits for the user (live recording 2026-12-31): attributes only. */
+export const codeCards = {
+  permission: '<div role="group" data-approval-card-root data-approval-prompt><button data-approval-deny>x</button><button data-approval-primary>x</button></div>',
+  question: '<div data-approval-card-root><div role="group" data-approval-card-root data-question-stop-on-card><form></form></div></div>',
+  plan: '<div data-approval-card-root data-approval-prompt data-plan-card><button data-approval-deny>x</button></div>',
+};
 /** Cursor Web Agents: aria-busy is set even when idle (live recording 2026-12-24, Japanese UI). */
 export const cursorWeb = (label?: string): string =>
   `<main><div aria-busy="true"></div><textarea></textarea>${label === undefined ? '' : `<button aria-label="${label}">■</button>`}</main>`;

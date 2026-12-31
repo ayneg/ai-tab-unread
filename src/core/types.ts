@@ -5,7 +5,8 @@
  * text, titles, cookies, tokens or any other page content into the core.
  */
 
-export type UiState = 'UNKNOWN' | 'IDLE' | 'WORKING';
+/** WAITING: the run has stopped until the user answers (a permission, a question, a plan). */
+export type UiState = 'UNKNOWN' | 'IDLE' | 'WORKING' | 'WAITING';
 
 export interface Observation {
   /** What the adapter can see in the UI right now. */

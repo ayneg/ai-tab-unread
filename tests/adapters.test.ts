@@ -89,6 +89,37 @@ describe('adapter state reads (artificial fixtures)', () => {
     expect(read(true, false)).toBe('WORKING');
     expect(read(false, false)).toBe('IDLE');
   });
+  it.each(Object.entries(fx.codeCards))('Claude Code: %s prompt -> WAITING, busy or not; answered -> WORKING', (_, card) => {
+    const read = (html: string): string => {
+      set(html);
+      return claudeCode.read(document, u('https://claude.ai/code/a')).state;
+    };
+    expect(read(fx.codeWeb(true, false) + card)).toBe('WAITING');
+    expect(read(fx.codeWeb(false, false) + card)).toBe('WAITING');
+    expect(read(fx.codeWeb(true, false))).toBe('WORKING');
+  });
+  it('Claude Code: buttons and dialogs that only look like a prompt are not one', () => {
+    for (const html of [
+      '<button aria-label="Allow once">Allow once</button><button>許可</button><button>拒否</button>',
+      '<div role="dialog"><form><input type="radio"><button type="submit">Submit</button></form></div>',
+    ]) {
+      set(fx.codeWeb(false, false) + html);
+      expect(claudeCode.read(document, u('https://claude.ai/code/a')).state).toBe('IDLE');
+      set(fx.codeWeb(true, false) + html);
+      expect(claudeCode.read(document, u('https://claude.ai/code/a')).state).toBe('WORKING');
+    }
+  });
+  it('other services never report WAITING, even with the same attribute', () => {
+    for (const [adapter, url] of [
+      [claudeChat, 'https://claude.ai/chat/x'],
+      [cursorAgents, 'https://cursor.com/agents/a'],
+      [cursorProjects, 'https://cursor.com/projects/p1'],
+      [chatGpt, 'https://chatgpt.com/c/1'],
+    ] as const) {
+      set(fx.composerIdle + fx.codeCards.permission);
+      expect(adapter.read(document, u(url)).state).not.toBe('WAITING');
+    }
+  });
   it('Cursor: the short stop button decides, not the permanent aria-busy', () => {
     const read = (label?: string): string => {
       set(fx.cursorWeb(label));

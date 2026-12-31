@@ -1,6 +1,6 @@
 # Chrome Web Store: listing draft
 
-For 1.3.0. Checked against these official pages on 2026-12-31; the form itself
+For 1.4.0 (a draft; 1.3.0 is what was submitted). Checked against these official pages on 2026-12-31; the form itself
 is visible only with a developer account, so compare again before submitting:
 [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy),
 [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies),
@@ -33,6 +33,7 @@ were taken with the released 1.3.0 package.
 > has finished. AI Tab Unread puts a small dot on the tab icon:
 >
 > • Green: the AI is working
+> • Yellow: it is waiting for your permission or answer (Claude Code only)
 > • Red: it finished while you were not looking
 > • No dot: idle, or already viewed
 >
@@ -73,6 +74,7 @@ were taken with the released 1.3.0 package.
 > AI Tab Unread は、タブのアイコンに小さな点を付けます。
 >
 > ・緑：AI が作業中
+> ・黄：許可や回答を待っている（Claude Code のみ）
 > ・赤：見ていない間に完了
 > ・点なし：待機中、または確認済み
 >

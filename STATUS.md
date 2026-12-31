@@ -6,6 +6,8 @@
 - 1.2.1: a larger dot, setup with one button and one question from Chrome, and "!" on the toolbar icon until the user has answered. 1.2.2: a withdrawal is cleaned up even if the page closes at once. 1.2.3 and 1.2.4: five faults in notifications, 1.2.5 and 1.2.6: races around consent and a clock set back; all found by independent checks.
 - 1.3.0: number of unread conversations on the toolbar icon, a list of them that leads to their tabs, the conversation's name in notifications, and notifications per service.
 
+1.4.0 is a candidate, not released: a yellow dot while Claude Code on the web waits for the user.
+
 Nothing is in the Chrome Web Store yet.
 
 ## Verified
@@ -23,6 +25,9 @@ Nothing is in the Chrome Web Store yet.
   Claude Code and Cursor, notifications, a restart of Chrome, turning ChatGPT off and withdrawing. One overall answer, not a log per scenario.
 - 1.3.0 (`325ce7c`) on the live sites, on macOS: the maintainer reported that one background run each in Claude Code, Cursor and ChatGPT went as expected:
   the dots, the number on the toolbar icon, the conversation's name in the notification and in the list, and going to a tab from the list. One overall answer.
+- The marker for yellow, in one live session of Claude Code on the web (2026-12-31, Chrome on macOS, Japanese UI), attributes only: it was there exactly while
+  a question with choices (tab in front), a permission and a plan (tab hidden) waited, and gone after each answer. `aria-busy` stayed "true" throughout, so
+  up to 1.3.0 the dot stays green while the user is needed. The yellow dot itself: artificial pages only.
 - 1.3.0 in Chrome 159 with a window, on artificial pages: consent, the three services, number, list, notifications, a restart and a withdrawal, also with another window in front.
 
 ## Not verified yet
@@ -38,7 +43,8 @@ Nothing is in the Chrome Web Store yet.
   start-up code is new in 1.0.2, Cursor Projects and the wait before its red dot in 1.0.3.
 - Cursor Projects: markers were recorded only while a child agent worked (Japanese UI). Not recorded: the page after
   every agent has stopped, a run of the parent itself, a worker's page, the English UI, and how long a handover takes.
-- Approval prompts, long multi-step runs, tabs hidden for over 5 minutes.
+- Yellow on the live site with the extension loaded; the English UI; kinds of waiting other than the three recorded ones, which stay green.
+- Long multi-step runs, tabs hidden for over 5 minutes.
 - Reload, SPA navigation and unrelated pages on the live sites (tested on artificial pages).
 - Cursor in English; Claude chat.
 
@@ -67,6 +73,9 @@ Nothing is in the Chrome Web Store yet.
 - **A click asks the tab first** whether the conversation is still open there. If not, or if the tab is gone or unloaded, nothing happens.
 - **The background worker** opens the consent page, deletes outdated entries, runs the script on ChatGPT and shows notifications. `document.visibilityState` and `document.hasFocus()` in the page are enough, so the
   `tabs` permission is not needed.
+- **Waiting is part of the run.** It is no completion and gives no notification. Yellow wins over red, because an answer is needed for anything to go on; the red mark is kept and
+  comes back. Viewing the tab does not answer the prompt, so yellow stays. Waiting counts as proof of a run only after 2 s, as the last conversation's prompt may still be there after a switch.
+- **A question in plain text is an end.** The agent has stopped and nothing marks it as a question: red, as before.
 - **Unread wins over working.** Red stays until the tab is viewed or the conversation in it changes.
 - **Guard against page loading.** A loading page can look busy. A run counts only if the page was idle for 2 s before
   it, or once it has lasted 10 s.
@@ -93,7 +102,7 @@ Nothing is in the Chrome Web Store yet.
 - A new chat has no id yet: if the tab is closed before the address gets one, its red dot is not kept.
 - On a worker's page inside a Project without the agents pill, no end is recognized: no red dot.
 - A run that is cancelled while the tab is not viewed gets a red dot, like any other end.
-- "Needs approval" has no state of its own.
+- Yellow exists for Claude Code on the web only. In the other services a prompt looks like whatever their markers say.
 - Opening an existing session from a start page and leaving while it loads could give a false dot.
 - A page whose security policy forbids `data:` images would hide the dot. Not the case on the two verified services and ChatGPT.
 - Claude chat matches English "Stop" labels only, and also accepts "Cancel" and "Interrupt".

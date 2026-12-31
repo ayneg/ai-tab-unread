@@ -1,6 +1,6 @@
 # Privacy policy / プライバシーポリシー
 
-Last updated / 最終更新: 2026-12-30
+Last updated / 最終更新: 2026-12-31
 
 **English** | [日本語](#日本語)
 
@@ -27,7 +27,7 @@ below. It runs only inside tabs on `https://claude.ai/*`,
   conversation's id from the address. The address cannot be read from it, but
   someone who has access to this browser profile and already knows an address
   could check whether it matches. Titles, addresses and text are not stored, nor
-  whether an AI is working.
+  whether an AI is working or waiting.
 - **When it is deleted.** An entry is deleted when you view the conversation, and
   all of them, and the notification settings, at once when you withdraw consent. The
   extension's page also lets you delete those without an open tab. Entries older than 30 days no
@@ -47,7 +47,7 @@ below. It runs only inside tabs on `https://claude.ai/*`,
   and the times at which the run started and ended to the extension's own background script. The name is used once, to show the notification. The rest is kept in
   memory until the browser closes or consent is withdrawn. Turning notifications
   off or withdrawing consent removes the permission and those shown.
-- **What it looks at, and why.** To tell whether the AI is working: whether a
+- **What it looks at, and why.** To tell whether the AI is working or, in Claude Code, waiting for you: whether a prompt for you is open (a page attribute), whether a
   "Stop" button or a "running" mark exists, attributes such as `aria-busy`, `data-is-streaming` and `data-talvt-turn-state`,
   and whether a message box is present. To find a "Stop" button it compares the
   accessibility labels of the page's buttons with a fixed pattern, in memory. A
@@ -95,7 +95,7 @@ account details.
   符号と記録した時刻を保存します。再読み込みや再起動の後に赤い点を戻すために使います。符号は、サイトの種類と
   アドレスに含まれる会話の ID から作るハッシュ（SHA-256 を短くしたもの）です。符号からアドレスは読み取れませんが、
   このブラウザのプロファイルを開くことができ、アドレスをすでに知っている人は、一致するかどうかを確かめられます。
-  タイトル、アドレス、本文、AI が作業中かどうかは保存しません。
+  タイトル、アドレス、本文、AI が作業中か待機中かは保存しません。
 - **削除する時期。** 会話を見ると、その記録を削除します。同意を取り消すと、すべての記録と通知の設定をすぐに削除します。拡張機能の画面で、
   開いているタブがない記録を削除することもできます。30日を
   過ぎた記録は使わず、次に Chrome か拡張機能が起動したときに削除します。拡張機能を削除すると、すべて消えます。
@@ -108,7 +108,7 @@ account details.
   終了を知らせ、クリックしたときに元のタブを探すため、上記の符号、会話の名前、タブの番号、作業の開始と終了の時刻を、タブから拡張機能自身の
   バックグラウンド処理へ渡します。名前は通知の表示に一度使うだけです。ほかはメモリ上だけに置き、ブラウザを閉じるか同意を取り消すと消えます。通知を
   オフにするか同意を取り消すと、通知の権限と表示中の通知を取り除きます。
-- **調べるものと目的。** AI が作業中かどうかを判定するため、「停止」ボタンや「作業中」の目印の有無、`aria-busy` や
+- **調べるものと目的。** AI が作業中か、Claude Code があなたの対応を待っているかを判定するため、確認画面の目印（ページの属性）の有無、「停止」ボタンや「作業中」の目印の有無、`aria-busy` や
   `data-is-streaming`、`data-talvt-turn-state` などの属性、入力欄の有無を調べます。「停止」ボタンを探すため、ボタンの読み上げ用ラベルを
   メモリ上で固定のパターンと比べます。サイトによってはラベルに会話のタイトルが含まれることがありますが、
   保持、複製、送信はしません。ページのアドレスは、サイトに合う目印を選び、会話を区別するために、

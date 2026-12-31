@@ -4,7 +4,7 @@
  * In the page console:
  *   aiTab = (c) => { new Image().src = 'data:,'; document.dispatchEvent(new CustomEvent('ai-tab-unread-dev', { detail: c })) }
  *   aiTab('status')
- * Commands: 'unread' | 'working' | 'clear' force the favicon, without touching
+ * Commands: 'unread' | 'working' | 'waiting' | 'clear' force the favicon, without touching
  * the detected state; 'auto' returns to the detected state; 'status' reports.
  *
  * Chrome drops a favicon that the page's CSP forbids without any event, so the
@@ -28,7 +28,7 @@ export interface DevDeps {
   print: (line: string) => void;
 }
 
-const FORCE: Readonly<Record<string, Indicator>> = { unread: 'unread', working: 'working', clear: 'none' };
+const FORCE: Readonly<Record<string, Indicator>> = { unread: 'unread', working: 'working', waiting: 'waiting', clear: 'none' };
 
 export function installDevDiagnostics(deps: DevDeps): () => void {
   const { doc, favicon, print } = deps;

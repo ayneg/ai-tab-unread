@@ -14,6 +14,8 @@ export interface SiteConfig {
   matches(url: URL): boolean;
   /** Return a stable key for the conversation, or undefined for "new/none". */
   conversationKey(url: URL): string | undefined;
+  /** Any match => WAITING, whatever else is there: a page may stay busy while it waits for the user. */
+  waitingSelectors?: readonly string[];
   /** Any match => WORKING (positive evidence a response/run is in progress). */
   workingSelectors: readonly string[];
   /**
@@ -21,7 +23,7 @@ export interface SiteConfig {
    * WORKING evidence (e.g. "Stop response", "Interrupt").
    */
   workingButtonLabel?: RegExp;
-  /** Any match (with no WORKING evidence) => IDLE. None => UNKNOWN. */
+  /** Any match (with no WAITING or WORKING evidence) => IDLE. None => UNKNOWN. */
   idleSelectors: readonly string[] | ((url: URL) => readonly string[]);
   /** See Observation.holdMs. */
   idleHoldMs?: number;
@@ -34,6 +36,7 @@ export function createDomAdapter(config: SiteConfig): SiteAdapter {
     read(doc: Document, url: URL): Observation {
       const conversationKey = config.conversationKey(url);
       const base = conversationKey === undefined ? {} : { conversationKey };
+      if (anyMatch(doc, config.waitingSelectors ?? [])) return { ...base, state: 'WAITING', confidence: 'observed' };
       if (isWorking(doc, config)) return { ...base, state: 'WORKING', confidence: 'observed' };
       const idle = typeof config.idleSelectors === 'function' ? config.idleSelectors(url) : config.idleSelectors;
       if (anyMatch(doc, idle)) {

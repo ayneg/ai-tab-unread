@@ -28,6 +28,7 @@ it('dev commands force and clear the icon, and reports leak no URL, key or href'
   };
   expect(await send('unread')).toContain('"shown":"unread","icons":[{"type":"image/png","sizes":"32x32","badged":true}]');
   expect(await send('working')).toContain('"shown":"working"');
+  expect(await send('waiting')).toContain('"shown":"waiting"');
   expect(await send('clear')).toContain('"shown":"none"');
   expect(document.head.innerHTML).toBe(before);
   expect(await send('auto')).toContain('"detected":"none"');

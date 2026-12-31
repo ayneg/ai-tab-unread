@@ -126,7 +126,7 @@ describe('state machine – loading vs real runs', () => {
   });
 });
 
-describe('indicator precedence: unread > working > none', () => {
+describe('indicator precedence: (waiting >) unread > working > none', () => {
   const settled = [vis(false), obs('IDLE'), obs('WORKING')];
   it('working while a trusted run is in progress, viewed or not', () => {
     expect(indicatorOf(run(settled))).toBe('working');
@@ -146,5 +146,46 @@ describe('indicator precedence: unread > working > none', () => {
   });
   it('an untrusted WORKING (page loading) shows nothing', () => {
     expect(indicatorOf(run([obs('UNKNOWN'), obs('WORKING')]))).toBe('none');
+  });
+});
+
+describe('waiting for the user', () => {
+  const waiting = [vis(false), obs('IDLE'), obs('WORKING'), obs('WAITING')];
+  it('yellow, no completion; going on -> green; the end counts once', () => {
+    let s = run(waiting);
+    expect([indicatorOf(s), s.eventSeq, s.unread]).toEqual(['waiting', 0, false]);
+    s = reduce(s, obs('WORKING', 'c1', 500));
+    expect([indicatorOf(s), s.eventSeq]).toEqual(['working', 0]);
+    s = reduce(s, obs('IDLE'));
+    expect([indicatorOf(s), s.eventSeq]).toEqual(['unread', 1]);
+  });
+  it('viewing the tab, and leaving it, changes nothing', () => {
+    const s = run([...waiting, vis(true)]);
+    expect(indicatorOf(s)).toBe('waiting');
+    expect(indicatorOf(reduce(s, vis(false)))).toBe('waiting');
+  });
+  it('wins over red, which comes back unless the tab was viewed meanwhile', () => {
+    const s = run([vis(false), obs('IDLE'), obs('WORKING'), obs('IDLE'), obs('WORKING'), obs('WAITING')]);
+    expect([indicatorOf(s), s.unread]).toEqual(['waiting', true]);
+    expect(indicatorOf(reduce(s, obs('WORKING')))).toBe('unread');
+    expect(indicatorOf(run([vis(true), vis(false), obs('WORKING')], s))).toBe('working');
+  });
+  it('a run that ends without going on is an end: red only if not viewed', () => {
+    expect(indicatorOf(run([...waiting, obs('IDLE')]))).toBe('unread');
+    expect(indicatorOf(run([...waiting, vis(true), obs('IDLE')]))).toBe('none');
+  });
+  it('already waiting when the page opens -> yellow at once, green right after the answer', () => {
+    const s = run([obs('UNKNOWN'), obs('WAITING', 'c1', 100)]);
+    expect(indicatorOf(s)).toBe('waiting');
+    expect(indicatorOf(reduce(s, obs('WORKING', 'c1', 3000)))).toBe('working');
+  });
+  it("the last conversation's prompt, still there right after a switch, is no run of the new one", () => {
+    const s = run([...waiting, obs('WAITING', 'c2', 300), obs('IDLE', 'c2', 500)]);
+    expect([indicatorOf(s), s.eventSeq]).toEqual(['none', 0]);
+  });
+  it('unclear page -> no yellow, and no completion after it', () => {
+    const s = run([...waiting, obs('UNKNOWN')]);
+    expect(indicatorOf(s)).toBe('none');
+    expect(reduce(s, obs('IDLE')).eventSeq).toBe(0);
   });
 });

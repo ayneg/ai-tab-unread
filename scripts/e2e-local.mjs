@@ -3,7 +3,7 @@
 // interception, so no request reaches claude.ai or cursor.com and no account is
 // used. This verifies the extension plumbing, NOT the live-site selectors.
 //
-//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects persistence unread-list notifications notification-timing chatgpt]
+//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects waiting persistence unread-list notifications notification-timing chatgpt]
 //   npm run build:dev && npm run e2e:dev [-- ... render]
 //   CHROME_PATH=/path/to/chrome  browser binary (required unless a default exists)
 //   HEADFUL=1                    show the window
@@ -46,6 +46,13 @@ function runCode(ms) {
     clearInterval(t); out.dataset.isStreaming = 'false'; busy.setAttribute('aria-busy', 'false'); done();
   }, ms));
 }
+// As recorded live on 2026-12-31: a card with this attribute is there while the
+// run waits for the user; the page stays busy.
+function ask(on) {
+  busy.setAttribute('aria-busy', 'true');
+  pill.innerHTML = on ? '<div role="group" data-approval-card-root><button>Deny</button><button>Allow once</button></div>' : '';
+}
+function endCode() { pill.innerHTML = ''; busy.setAttribute('aria-busy', 'false'); }
 // Cursor Web Agents as recorded live on 2026-12-24 (Japanese UI): something is
 // aria-busy even when idle; a short stop button exists only during a run.
 const cursor = location.hostname === 'cursor.com';
@@ -89,7 +96,7 @@ async function shown() {
   const c = document.createElement('canvas').getContext('2d');
   c.drawImage(img, 0, 0);
   const [r, g] = c.getImageData(24, 24, 1, 1).data;
-  return r > 200 && g < 100 ? 'unread' : g > 140 && r < 100 ? 'working' : 'other ' + [r, g];
+  return r > 200 && g > 150 ? 'waiting' : r > 200 && g < 100 ? 'unread' : g > 140 && r < 100 ? 'working' : 'other ' + [r, g];
 }
 // ?loading=MS: the page looks busy while it loads, like a real run.
 const loading = Number(new URLSearchParams(location.search).get('loading'));
@@ -110,7 +117,7 @@ const SERVICES = {
 };
 const PROJECT = 'https://cursor.com/projects/fixture';
 // `render` needs the dev hook.
-const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', 'persistence', 'unread-list', 'notifications', 'notification-timing', 'chatgpt', ...(dev ? ['render'] : [])];
+const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', 'waiting', 'persistence', 'unread-list', 'notifications', 'notification-timing', 'chatgpt', ...(dev ? ['render'] : [])];
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const selected = all.filter((name) => only.length === 0 || only.includes(name));
 if (selected.length === 0) throw new Error(`Unknown part; use: ${all.join(', ')}`);
@@ -377,6 +384,46 @@ async function projects() {
   check('cursor-projects: SPA to an agent page -> the pill does not count there', (await during(3000)) === 'none');
   await other.close();
   await tab.close();
+}
+
+/** Claude Code waits for a permission or an answer. */
+async function waiting() {
+  const at = (path) => `https://claude.ai/code/${path}`;
+  const is = (tab, name, ms = 5000) => until(async () => (await tab.shown()) === name, ms);
+  const front = await openTab();
+  const [tab, same, other] = [await openTab(at('wait'), false, front), await openTab(at('wait'), false, front), await openTab(at('calm'), false, front)];
+  await sleep(SETTLE_MS);
+  await tab.js(`busy.setAttribute('aria-busy', 'true')`);
+  check('waiting: precondition, working in the background -> green', (await is(tab, 'working')) !== undefined);
+  await tab.js('ask(true)');
+  check('waiting: prompt in the background -> yellow', (await is(tab, 'waiting')) !== undefined);
+  await sleep(3000);
+  check('waiting: stays yellow, other tabs unaffected', (await tab.shown()) === 'waiting' && (await same.shown()) === 'none' && (await other.shown()) === 'none');
+  await tab.activate();
+  await until(tab.observed, 3000);
+  await sleep(1500);
+  check('waiting: viewing the tab -> still yellow', (await tab.shown()) === 'waiting');
+  await front.activate();
+  await tab.js('ask(false)');
+  check('waiting: answered -> green', (await is(tab, 'working')) !== undefined);
+  await tab.js('endCode()');
+  check('waiting: end in the background -> red', (await is(tab, 'unread')) !== undefined);
+  await tab.js('ask(true)');
+  check('waiting: next run waits while still red -> yellow', (await is(tab, 'waiting')) !== undefined);
+  await tab.js('ask(false)');
+  check('waiting: answered, not viewed -> red again', (await is(tab, 'unread')) !== undefined);
+  await tab.js('endCode()');
+
+  await other.js('ask(true)');
+  await is(other, 'waiting');
+  await other.js(`history.pushState(null, '', '/code/next'); void out.appendChild(document.createElement('i'))`);
+  await other.js('endCode()');
+  await sleep(2500);
+  check('waiting: SPA switch away from a prompt -> no dot, no red', (await other.shown()) === 'none');
+  await other.js(`void main.insertAdjacentHTML('beforeend', '<button aria-label="Allow once">Allow once</button><div role="dialog"></div>')`.replace('main.', "document.querySelector('main')."));
+  await sleep(1500);
+  check('waiting: ordinary buttons and dialogs -> no dot', (await other.shown()) === 'none');
+  for (const t of [tab, same, other, front]) await t.close();
 }
 
 /** The extension's own page, operated through its buttons. */
@@ -799,6 +846,10 @@ async function notifications() {
     await sleep(SETTLE_MS);
     await twin.js('run(1500)');
     check('notifications: the next run, seen by the second tab only, right after -> one more', (await count(4)) === 4);
+    await b.js('ask(true)');
+    await sleep(3000);
+    check('notifications: waiting for the user -> none', (await b.shown()) === 'waiting' && (await count(5)) === 4);
+    await b.js('ask(false)');
     await b.js('run(1500)');
     check('notifications: another conversation -> one more', (await count(5)) === 5);
 
@@ -861,6 +912,8 @@ async function rendering() {
     await hold();
     check(`render [${name}]: forced working`, (await tab.dev('working')).shown === 'working');
     await hold();
+    check(`render [${name}]: forced waiting`, (await tab.dev('waiting')).shown === 'waiting');
+    await hold();
     await tab.dev('clear');
     check(`render [${name}]: cleared, icon markup identical`, (await tab.js('iconHtml()')) === before);
     await tab.close();
@@ -880,6 +933,7 @@ try {
     if (name === 'consent') continue;
     if (name === 'render') await rendering();
     else if (name === 'cursor-projects') await projects();
+    else if (name === 'waiting') await waiting();
     else if (name === 'persistence') await persistence();
     else if (name === 'unread-list') await unreadList();
     else if (name === 'notifications') await notifications();

@@ -17,7 +17,7 @@ describe('CompletionReporter', () => {
     state = reduce(state, event);
     reporter.update(state);
   };
-  const see = (s: 'IDLE' | 'WORKING' | 'UNKNOWN', key: string | undefined = 'k'): void => {
+  const see = (s: 'IDLE' | 'WORKING' | 'WAITING' | 'UNKNOWN', key: string | undefined = 'k'): void => {
     at += 5000;
     vi.advanceTimersByTime(5000);
     send({ type: 'observation', at, observation: { state: s, confidence: s === 'UNKNOWN' ? 'unknown' : 'observed', ...(key ? { conversationKey: key } : {}) } });
@@ -48,6 +48,22 @@ describe('CompletionReporter', () => {
     await wait();
     expect(sent).toHaveLength(2);
     expect(sent[1]?.startedAt).toBeGreaterThan(endedAt);
+  });
+
+  it('waiting for the user -> none; the whole run is reported once when it ends', async () => {
+    see('WORKING');
+    const startedAt = Date.now();
+    see('WAITING');
+    await wait();
+    see('WORKING');
+    see('WAITING');
+    await wait();
+    expect(sent).toEqual([]);
+    see('WORKING');
+    see('IDLE');
+    const endedAt = Date.now();
+    await wait();
+    expect(sent).toEqual([{ type: 'completed', startedAt, endedAt, id: '#k' }]);
   });
 
   it('the next run starts, or ends too, before the report -> each run with its own times', async () => {

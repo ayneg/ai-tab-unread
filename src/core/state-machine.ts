@@ -20,19 +20,21 @@
  *  - Unread is cleared only by an explicit `observed: true` visibility event
  *    (tab visible AND its window focused), here or in another tab of the same
  *    conversation (`mark`).
+ *  - WAITING (for the user's answer) is part of the run: neither its start nor a
+ *    return to WORKING is a completion. Viewing the tab does not end it.
  *  - `eventSeq` counts completions seen here. Restoring a stored mark is none.
  */
 
 import type { Observation, UiState } from './types.ts';
 
 /** What the favicon shows. */
-export type Indicator = 'none' | 'working' | 'unread';
+export type Indicator = 'none' | 'working' | 'waiting' | 'unread';
 
 export interface TabState {
   runtime: UiState;
   /** When `runtime` last changed (same clock as `TabEvent.at`). */
   since: number;
-  /** True once WORKING in this conversation is trusted to be a real run. */
+  /** True once WORKING or WAITING in this conversation is trusted to be a real run. */
   trusted: boolean;
   unread: boolean;
   conversationKey: string | undefined;
@@ -49,7 +51,7 @@ export type TabEvent =
   | { type: 'mark'; unread: boolean };
 
 export interface Timing {
-  /** IDLE for this long means the page has finished loading. */
+  /** IDLE for this long means the page has finished loading; WAITING, that the prompt belongs to a run here. */
   settleMs: number;
   /** WORKING for this long is a run even if the page never looked settled. */
   confirmMs: number;
@@ -68,10 +70,12 @@ export const initialState = (observed: boolean): TabState => ({
 });
 
 /**
- * Precedence: unread > working > none. A result the user has not seen stays
- * visible even if a follow-up run starts; UNKNOWN never shows a working dot.
+ * Precedence: waiting > unread > working > none. A result the user has not seen
+ * stays visible even if a follow-up run starts, except while that run waits for
+ * the user: `unread` is kept meanwhile. UNKNOWN never shows either dot.
  */
 export function indicatorOf(state: TabState): Indicator {
+  if (state.runtime === 'WAITING') return 'waiting';
   if (state.unread) return 'unread';
   return state.runtime === 'WORKING' && state.trusted ? 'working' : 'none';
 }
@@ -115,9 +119,11 @@ function reduceObservation(prev: TabState, obs: Observation, at: number, timing:
   const elapsed = at - state.since;
   const trusted =
     state.trusted ||
+    // Not at once: right after a switch the last conversation's prompt may still be there.
+    (state.runtime === 'WAITING' && elapsed >= timing.settleMs) ||
     (state.runtime === 'WORKING' && elapsed >= timing.confirmMs) ||
     (state.runtime === 'IDLE' && next === 'WORKING' && elapsed >= timing.settleMs);
-  const completed = state.runtime === 'WORKING' && next === 'IDLE' && trusted;
+  const completed = (state.runtime === 'WORKING' || state.runtime === 'WAITING') && next === 'IDLE' && trusted;
 
   return {
     ...state,

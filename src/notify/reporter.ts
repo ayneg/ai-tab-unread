@@ -12,6 +12,8 @@ import type { Completed } from './messages.ts';
 const DELAY_MS = 1000;
 type Seen = Pick<TabState, 'conversationKey' | 'observed' | 'unread' | 'eventSeq' | 'runtime' | 'since'>;
 
+const inRun = (runtime: Seen['runtime']): boolean => runtime === 'WORKING' || runtime === 'WAITING';
+
 export class CompletionReporter {
   private last: Seen = { conversationKey: undefined, observed: false, unread: false, eventSeq: 0, runtime: 'UNKNOWN', since: 0 };
   private startedAt = 0;
@@ -34,7 +36,8 @@ export class CompletionReporter {
     const prev = this.last;
     this.last = { conversationKey, observed, unread, eventSeq, runtime, since };
     // The clock all tabs share, unlike `since`.
-    if (runtime === 'WORKING' && since !== prev.since) [this.startedAt, this.started] = [Date.now(), performance.now()];
+    // Going on after an answer is not a new run.
+    if (inRun(runtime) && since !== prev.since && !(inRun(prev.runtime) && conversationKey === prev.conversationKey)) [this.startedAt, this.started] = [Date.now(), performance.now()];
     if (!unread) this.cancel(); // viewed, or another conversation
     else if (eventSeq > prev.eventSeq && !observed) {
       const endedAt = Date.now();
