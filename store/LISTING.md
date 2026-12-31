@@ -1,8 +1,7 @@
 # Chrome Web Store: listing draft
 
-Nothing here has been submitted. Checked against these official pages on
-2026-12-25; the form itself is visible only with a developer account, so
-compare again before submitting:
+For 1.3.0. Checked against these official pages on 2026-12-31; the form itself
+is visible only with a developer account, so compare again before submitting:
 [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy),
 [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies),
 [listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing).
@@ -16,7 +15,7 @@ compare again before submitting:
 | Languages | English, Japanese |
 | Price | Free |
 | Store icon | `public/icons/icon-128.png` |
-| Screenshots, 1280×800 | `store/screenshot-en.png`, `store/screenshot-ja.png` |
+| Screenshots, 1280×800 | English: `store/screenshot-en.png`, `store/screenshot-en-list.png`. Japanese: `store/screenshot-ja.png`, `store/screenshot-ja-list.png` |
 | Small promo tile, 440×280 | `store/promo-440x280.png` |
 | Privacy policy URL | https://github.com/ayneg/ai-tab-unread/blob/main/PRIVACY.md |
 | Support URL | https://github.com/ayneg/ai-tab-unread/issues |
@@ -24,7 +23,7 @@ compare again before submitting:
 The short description comes from `public/_locales/`, which also makes the
 Japanese listing available. The screenshots show
 the real extension in real Chrome on demo pages with made-up titles. They
-were taken with 1.2.1.
+were taken with the released 1.3.0 package.
 
 ### Description (English)
 
@@ -106,18 +105,21 @@ were taken with 1.2.1.
 > Show on the tab icon whether an AI assistant in that tab is working or has
 > finished while the user was not looking, and help the user get back to that tab.
 
-**Host access justification** (content script on `claude.ai`, `cursor.com/agents`, `cursor.com/projects`, and the last two on `www.cursor.com`)
-> The extension must run on these pages to detect whether a run is in progress,
-> from interface markers such as a "Stop" button or the aria-busy attribute, and
-> to draw the dot on that page's tab icon. It examines nothing until the user has
-> agreed on the extension's consent page, and does not run on any other site.
+**Host permission justification** (one field for all sites)
+> The content script runs on claude.ai, cursor.com/agents and cursor.com/projects
+> (also on www.cursor.com) to detect whether a run is in progress, from interface
+> markers such as a "Stop" button or the aria-busy attribute, and to draw the dot
+> on that page's tab icon. It examines nothing until the user has agreed on the
+> extension's consent page. chatgpt.com is an optional host permission: requested
+> only when the user turns ChatGPT on, used for the same purpose, and removed when
+> it is turned off or consent is withdrawn. The extension runs on no other site.
 
 **`storage` justification**
 > Stores, on the device only, whether the user has agreed to or declined the data
-> use described on the consent page, the notification settings, and for each conversation with a red dot a
-> shortened one-way hash of its id and a time, so that the dot can be restored
-> after a reload or restart. An entry is deleted when the conversation is viewed,
-> after 30 days, or when consent is withdrawn.
+> use described on the consent page, the notification settings, and for each
+> conversation with a red dot a shortened one-way hash of its id and a time, so
+> that the dot can be restored after a reload or restart. An entry is deleted when
+> the conversation is viewed, after 30 days, or when consent is withdrawn.
 
 **`notifications` justification** (optional permission)
 > Requested only when the user turns notifications on on the extension's page.
@@ -125,11 +127,11 @@ were taken with 1.2.1.
 > It contains the conversation's name from the page title (can be turned off), the
 > service name and a fixed sentence.
 
-**`scripting` and `https://chatgpt.com/*` justification** (both optional)
-> Requested together, only when the user turns ChatGPT on on the extension's page.
-> `scripting` registers the extension's own packaged content script for
+**`scripting` justification** (optional permission)
+> Requested together with chatgpt.com, only when the user turns ChatGPT on on the
+> extension's page. It registers the extension's own packaged content script for
 > chatgpt.com, where it does the same as on the other pages. Turning ChatGPT off
-> or withdrawing consent stops it and removes both.
+> or withdrawing consent stops it and removes the permission.
 
 **Remote code:** No. All code is in the package.
 
@@ -161,29 +163,28 @@ are true, because nothing leaves the browser.
 ## Notes for the reviewer
 
 > After installation a consent page opens. Choose "Agree and turn on"; until then
-> the extension does nothing. ChatGPT and notifications are optional boxes on that
-> page; Chrome asks for their permissions when you agree. The same page opens from the toolbar icon, where
-> consent can be withdrawn. To test the dot with a Claude account:
-> 1. Open https://claude.ai/code and start a task that runs for about a minute.
-> A green dot appears on the tab icon.
-> 2. Switch to another tab until the task ends. The dot turns red.
-> 3. Return to the tab. The dot disappears and the original icon is back.
+> the extension does nothing. ChatGPT and notifications are optional.
+> Needs a Claude account with Claude Code on the web:
+> 1. Open https://claude.ai/code and start a task of about a minute. A green dot
+> appears on the tab icon.
+> 2. Switch to another tab until it ends. The dot turns red.
+> 3. Return to the tab. The dot disappears.
+> Consent can be withdrawn from the toolbar icon.
 
-## Policy check, 2026-12-25
+## Policy check, 2026-12-31
 
 | Requirement | State |
 | --- | --- |
 | Narrow single purpose, clearly described | Met: one function |
 | Narrowest permissions | Met: `storage` for the consent choice and the unread entries, `notifications`, `scripting` and `chatgpt.com` only on request, five match patterns on three hosts |
 | No remotely hosted code | Met: checked by `npm run package` |
-| Privacy fields, policy and behavior agree | Met: texts agree, policy for 1.3.0 must be on `main` before submission |
+| Privacy fields, policy and behavior agree | Met: texts agree, the policy for 1.3.0 is on `main` |
 | Limited Use statement on a public page | Met: in `PRIVACY.md` |
 | Disclosure and consent in the product | Met since 1.0.2: consent page, off until agreed, can be withdrawn |
 | Accurate listing, no misleading claims or keyword spam | Unchecked services are labelled |
 | No infringement or impersonation | Own icon; other names used only to say where it works |
 | Icon 128 px PNG with 96 px artwork; screenshot 1280×800 | Met |
 
-## Needs the owner before submission
-- Developer account: registration, fee, two-step verification, verified contact
-  address, publisher name, trader or non-trader declaration.
-- Approval to submit.
+## Needs the owner
+The form can be filled in and submitted only by the owner of the developer
+account: package, listing texts, images, privacy fields, then "Submit for review".
