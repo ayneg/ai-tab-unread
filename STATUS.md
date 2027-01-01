@@ -1,12 +1,13 @@
 # Status
 
-1.0.0 was released on GitHub on 2026-12-25, 1.3.0 on 2026-12-31, built from `325ce7c`. It contains everything from the versions in between, which were not released:
+1.0.0 was released on GitHub on 2026-12-25, 1.3.0 on 2026-12-31, built from `325ce7c`, and 1.4.0 on 2027-01-01, built from `8caf408`.
+1.3.0 contains everything from the versions in between, which were not released:
 - 1.0.1: Japanese description for the Chrome Web Store. 1.0.2: the consent page the store policy asks for. 1.0.3: Cursor Projects.
 - 1.0.4: red dots are kept across reloads, restarts and updates. 1.1.0: optional desktop notifications. 1.2.0: ChatGPT, optional and experimental.
 - 1.2.1: a larger dot, setup with one button and one question from Chrome, and "!" on the toolbar icon until the user has answered. 1.2.2: a withdrawal is cleaned up even if the page closes at once. 1.2.3 and 1.2.4: five faults in notifications, 1.2.5 and 1.2.6: races around consent and a clock set back; all found by independent checks.
 - 1.3.0: number of unread conversations on the toolbar icon, a list of them that leads to their tabs, the conversation's name in notifications, and notifications per service.
 
-1.4.0 is a candidate, not released: a yellow dot while Claude Code on the web waits for the user.
+1.4.0 adds a yellow dot while Claude Code on the web waits for the user.
 
 Nothing is in the Chrome Web Store yet.
 
@@ -27,12 +28,16 @@ Nothing is in the Chrome Web Store yet.
   the dots, the number on the toolbar icon, the conversation's name in the notification and in the list, and going to a tab from the list. One overall answer.
 - The marker for yellow, in one live session of Claude Code on the web (2026-12-31, Chrome on macOS, Japanese UI), attributes only: it was there exactly while
   a question with choices (tab in front), a permission and a plan (tab hidden) waited, and gone after each answer. `aria-busy` stayed "true" throughout, so
-  up to 1.3.0 the dot stays green while the user is needed. The yellow dot itself: artificial pages only.
+  up to 1.3.0 the dot stays green while the user is needed.
+- 1.4.0 (`8caf408`), one live session of Claude Code on the web (2027-01-01, Chrome on macOS), dots read from the page's icon by a script: a question with choices in a
+  hidden tab gave yellow and no notification; yellow stayed when the tab was viewed and left, and came back after a reload; green after the answer; red at the end; red came back
+  after a restart of Chrome and went when the tab was viewed. One notification at the end, and a click on it opened the tab; with Claude set to no notification, red only.
+  Withdrawing the consent removed the dot.
 - 1.3.0 in Chrome 159 with a window, on artificial pages: consent, the three services, number, list, notifications, a restart and a withdrawal, also with another window in front.
 
 ## Not verified yet
 - The form of the page titles was not recorded, so the names are checked only for the conversations of that one live check. Notifications per service, a withdrawal
-  and a restart of Chrome with 1.3.0 on the live sites.
+  and a restart of Chrome since 1.3.0 on the live pages of Cursor and ChatGPT.
 - What 1.2.2 to 1.2.6 changed, by hand: what happens around a withdrawal and how notifications tell two runs apart.
 - ChatGPT: errors, voice, canvas, the English UI. Any page state other than the two recorded ones gives no dot.
 - Restoring red dots with many tabs, little memory or Memory Saver. With Chrome's own session restore (Chromium on Linux, 10 unread background
@@ -43,7 +48,7 @@ Nothing is in the Chrome Web Store yet.
   start-up code is new in 1.0.2, Cursor Projects and the wait before its red dot in 1.0.3.
 - Cursor Projects: markers were recorded only while a child agent worked (Japanese UI). Not recorded: the page after
   every agent has stopped, a run of the parent itself, a worker's page, the English UI, and how long a handover takes.
-- Yellow on the live site with the extension loaded; the English UI; kinds of waiting other than the three recorded ones, which stay green.
+- Yellow on the live site for a permission and for a plan (the marker was recorded there, the dot checked on artificial pages); the English UI; kinds of waiting other than the three recorded ones, which stay green.
 - Long multi-step runs, tabs hidden for over 5 minutes.
 - Reload, SPA navigation and unrelated pages on the live sites (tested on artificial pages).
 - Cursor in English; Claude chat.

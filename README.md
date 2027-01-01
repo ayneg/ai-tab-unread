@@ -23,7 +23,7 @@ instead of red if both apply.
 
 | Service | Pages | Status |
 | --- | --- | --- |
-| Claude Code on the web | `claude.ai/code` | Main scenario checked on the live site. Yellow is new in 1.4.0: its marker was recorded on the live site in Japanese, the dot itself was checked only on artificial pages |
+| Claude Code on the web | `claude.ai/code` | Main scenario checked on the live site. Yellow is new in 1.4.0: checked on the live site for a question with choices; for a permission and a plan only its marker was recorded there |
 | Cursor Web Agents | `cursor.com/agents` | Main scenario checked on the live site, Japanese UI. English UI not checked yet |
 | Cursor Projects | `cursor.com/projects` | New in 1.0.3: green while the main agent or any of its workers runs. Reported working on the live site by the maintainer; details in the checklist |
 | Claude chat | rest of `claude.ai` | Experimental: not checked on the live site |
@@ -144,7 +144,7 @@ AI のタブのアイコンに小さな点を付ける Chrome 拡張機能です
 
 | サービス | 対象ページ | 状況 |
 | --- | --- | --- |
-| Claude Code（Web 版） | `claude.ai/code` | 主要な動作を実際の画面で確認済み。黄は 1.4.0 で追加。目印は実際の画面（日本語表示）で記録し、点の表示は人工のページだけで確認 |
+| Claude Code（Web 版） | `claude.ai/code` | 主要な動作を実際の画面で確認済み。黄は 1.4.0 で追加。選択式の質問は実際の画面で確認済み。許可と計画の承認は、実際の画面では目印の記録だけ |
 | Cursor Web Agents | `cursor.com/agents` | 主要な動作を実際の画面で確認済み（日本語表示）。英語表示は未確認 |
 | Cursor Projects | `cursor.com/projects` | 1.0.3 で追加。親か子のエージェントが1つでも作業中なら緑。実際の画面で動作したと管理者が報告（詳細はチェックリスト） |
 | Claude チャット | 上記以外の `claude.ai` | 試験的。実際の画面では未確認 |
