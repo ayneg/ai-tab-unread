@@ -1,6 +1,6 @@
 # Status
 
-1.0.0 was released on GitHub on 2026-12-25, 1.3.0 on 2026-12-31, built from `325ce7c`, and 1.4.0 on 2027-01-01, built from `8caf408`.
+1.0.0 was released on GitHub on 2026-12-25, 1.3.0 on 2026-12-31, built from `325ce7c`, 1.4.0 on 2027-01-01, built from `8caf408`, and 1.4.1 on 2027-01-02, built from `6d69d39`.
 1.3.0 contains everything from the versions in between, which were not released:
 - 1.0.1: Japanese description for the Chrome Web Store. 1.0.2: the consent page the store policy asks for. 1.0.3: Cursor Projects.
 - 1.0.4: red dots are kept across reloads, restarts and updates. 1.1.0: optional desktop notifications. 1.2.0: ChatGPT, optional and experimental.
@@ -9,7 +9,7 @@
 
 1.4.0 adds a yellow dot while Claude Code on the web waits for the user.
 
-1.4.1 is a candidate, not released: names of Claude Code sessions in the list and in notifications.
+1.4.1 shows the names of Claude Code sessions in the list and in notifications.
 
 Nothing is in the Chrome Web Store yet.
 
@@ -41,8 +41,12 @@ Nothing is in the Chrome Web Store yet.
   there, whatever the overall answer about 1.3.0 above says. In all eight the heading's label and the first line of the sidebar's current row held the same name. Recorded in one
   more session (2027-01-02, English UI): both stay when the sidebar is closed or the tab hidden; going to the start page, the row changes first, then address and heading.
 
+- 1.4.1 (`6d69d39`), one live session of Claude Code on the web (2027-01-02, Chrome on macOS, English UI), read by a script: the list showed the session's name, with the sidebar open
+  and closed, and a click on it opened the tab. After the update from 1.4.0 nothing ran until the new consent was given.
+
 ## Not verified yet
-- 1.4.1 on the live site: going straight from one session to another, a rename, a session without a name yet.
+- 1.4.1 on the live site: the name in a notification, going straight from one session to another, a rename, a session without a name yet.
+- Project pages of Claude Code (`/code/project/...`): by the code, all of them count as one conversation, so viewing one could clear the red dot of another. Not tried on the live site.
 - The form of the page titles was not recorded, so the names are checked only for the conversations of that one live check. Notifications per service, a withdrawal
   and a restart of Chrome since 1.3.0 on the live pages of Cursor and ChatGPT.
 - What 1.2.2 to 1.2.6 changed, by hand: what happens around a withdrawal and how notifications tell two runs apart.
