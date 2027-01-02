@@ -1,6 +1,6 @@
 # Status
 
-1.0.0 was released on GitHub on 2026-12-25, 1.3.0 on 2026-12-31, built from `325ce7c`, 1.4.0 on 2027-01-01, built from `8caf408`, and 1.4.1 on 2027-01-02, built from `6d69d39`.
+1.0.0 was released on GitHub on 2026-12-25, 1.3.0 on 2026-12-31, built from `325ce7c`, 1.4.0 on 2027-01-01, built from `8caf408`, 1.4.1 on 2027-01-02, built from `6d69d39`, and 1.4.3 on the same day, built from `bd9fc29`.
 1.3.0 contains everything from the versions in between, which were not released:
 - 1.0.1: Japanese description for the Chrome Web Store. 1.0.2: the consent page the store policy asks for. 1.0.3: Cursor Projects.
 - 1.0.4: red dots are kept across reloads, restarts and updates. 1.1.0: optional desktop notifications. 1.2.0: ChatGPT, optional and experimental.
@@ -11,7 +11,7 @@
 
 1.4.1 shows the names of Claude Code sessions in the list and in notifications.
 
-1.4.3, not released yet, corrects the project pages of Claude Code: a yellow dot that was always there, and projects that were taken for one conversation.
+1.4.3 corrects the project pages of Claude Code: a yellow dot that was always there, and projects that were taken for one conversation.
 It replaces 1.4.2, which was not released: there the list did not name a project that the sidebar has twice.
 
 Nothing is in the Chrome Web Store yet.
@@ -54,10 +54,14 @@ Nothing is in the Chrome Web Store yet.
 - 1.4.2 (`8d977f3`) in the same two projects on the same day, dots read by a script: none while nothing ran; a run in the background gave green, its question yellow, which stayed
   when the tab was viewed and left; green after the answer; red at the end, not cleared by viewing the other project, gone when viewed. The list showed "Claude" in place of the
   project's name: the sidebar has a pinned project twice, and in the row without a layout an icon's character follows the name. 1.4.3 leaves that row out.
+- 1.4.3 (`bd9fc29`) on the same day, Chrome on macOS, English UI, read by a script. Projects: a red dot was still there after the update and a reload; a run in the background gave
+  green, then red, not cleared by viewing the other project; the list showed the project's name, and a click on it opened the tab and cleared the dot; opening a thread and going back
+  left no dot. Sessions: the list showed the right name after going from one session to another, after a reload and after a rename. Claude chat, one new conversation: green, red,
+  its name in the list, gone when viewed.
 
 ## Not verified yet
-- 1.4.1 on the live site: the name in a notification, going straight from one session to another, a rename, a session without a name yet.
-- 1.4.3 on the live site.
+- Names of sessions and projects on the live site: in a notification, and a session without a name yet.
+- 1.4.3 in a project on the live site: a question. It was checked with 1.4.2, and that part is unchanged.
 - Project pages of Claude Code: a permission and a plan there, and how long the work of the project itself may pause in between. Threads that work on their own are not shown (see below).
 - The form of the page titles was not recorded, so the names are checked only for the conversations of that one live check. Notifications per service, a withdrawal
   and a restart of Chrome since 1.3.0 on the live pages of Cursor and ChatGPT.
@@ -74,7 +78,7 @@ Nothing is in the Chrome Web Store yet.
 - Yellow on the live site for a permission and for a plan (the marker was recorded there, the dot checked on artificial pages); the English UI; kinds of waiting other than the three recorded ones, which stay green.
 - Long multi-step runs, tabs hidden for over 5 minutes.
 - Reload, SPA navigation and unrelated pages on the live sites (tested on artificial pages).
-- Cursor in English; Claude chat.
+- Cursor in English; Claude chat beyond that one conversation.
 
 ## Design decisions
 - **Consent before anything else.** The detection is started by the stored agreement and stopped by its withdrawal, in
