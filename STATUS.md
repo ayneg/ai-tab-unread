@@ -11,6 +11,8 @@
 
 1.4.1 shows the names of Claude Code sessions in the list and in notifications.
 
+1.4.2, not released yet, corrects the project pages of Claude Code: a yellow dot that was always there, and projects that were taken for one conversation.
+
 Nothing is in the Chrome Web Store yet.
 
 ## Verified
@@ -44,9 +46,15 @@ Nothing is in the Chrome Web Store yet.
 - 1.4.1 (`6d69d39`), one live session of Claude Code on the web (2027-01-02, Chrome on macOS, English UI), read by a script: the list showed the session's name, with the sidebar open
   and closed, and a click on it opened the tab. After the update from 1.4.0 nothing ran until the new consent was given.
 
+- Project pages of Claude Code in two live projects (2027-01-02, Chrome on macOS, English UI), attributes and dots read by a script. With 1.4.1 a project in which nothing ran showed
+  yellow without end: the page always holds an empty, unrendered place for a prompt. A run that ended in the background while another project was in front gave no red dot.
+  Recorded for 1.4.2: `aria-busy` spans the project's own work as in a session; a question is a card of another kind (`data-open-decision`), the page is not busy while it is open,
+  and the attribute goes with the answer; the title is "<name> - Claude Code"; opening a thread only adds `?thread=` to the address.
+
 ## Not verified yet
 - 1.4.1 on the live site: the name in a notification, going straight from one session to another, a rename, a session without a name yet.
-- Project pages of Claude Code (`/code/project/...`): by the code, all of them count as one conversation, so viewing one could clear the red dot of another. Not tried on the live site.
+- 1.4.2 on the live site.
+- Project pages of Claude Code: a permission and a plan there, and how long the work of the project itself may pause in between. Threads that work on their own are not shown (see below).
 - The form of the page titles was not recorded, so the names are checked only for the conversations of that one live check. Notifications per service, a withdrawal
   and a restart of Chrome since 1.3.0 on the live pages of Cursor and ChatGPT.
 - What 1.2.2 to 1.2.6 changed, by hand: what happens around a withdrawal and how notifications tell two runs apart.
@@ -74,7 +82,7 @@ Nothing is in the Chrome Web Store yet.
   must use it, not the red dot.
 - **Asked again after 1.0.3.** The older consent text said that nothing but the choice is stored, so that agreement does not cover 1.0.4.
 - **No name is better than a wrong one.** A name comes from the page's title, without the site's own name. A title that has not changed since another conversation was open is not used.
-  In Claude Code the heading counts, and only if no row of the sidebar contradicts it: one for another address, or with another name, means no name.
+  In a Claude Code session the heading counts (in a project the title), and only if no row of the sidebar contradicts it: one for another address, or with another name, means no name.
 - **The list asks the open tabs.** Entries hold neither address nor name, and the `tabs` permission is not wanted. So an unread conversation without an open tab can only be counted.
 - **Asked again for 1.3.0**, because the page's title was not covered before, and for 1.4.1, because the heading and the sidebar entry were not.
 - **"Leave it to the service" and "no notification" do the same** in this extension; they differ in what the user means. Service notifications cannot be seen or changed from here.
@@ -98,6 +106,9 @@ Nothing is in the Chrome Web Store yet.
   it, or once it has lasted 10 s.
 - **Site markers come from recordings.** Claude Code always shows a stop-like button, so `aria-busy` is used there.
   Cursor always has something `aria-busy`, so a short "Stop" label is used there. Each rests on one recorded run.
+- **Claude Code projects: one key per project, and the project's own work counts.** A thread is opened beside the project's page, at the same address. While only a thread
+  works, the page is not busy; the only sign of it that does not depend on the language is in the sidebar. There the two rows of one project disagreed, and one still said "running" after the
+  end, so it is not used: no green for that, and no red when the thread ends. A thread's question gives yellow only while that thread is open in the tab.
 - **Cursor Projects: any agent counts.** With only a child working there is no stop button, but the agents pill above the
   message box shows running dots. The project's row in the sidebar said "finished" at that moment, so it is not used.
 - **A Project has ended only after 5 s without work**, so that a handover between parent and children gives no red dot.

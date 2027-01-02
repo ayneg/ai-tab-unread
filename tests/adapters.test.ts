@@ -27,6 +27,12 @@ describe('adapter routing', () => {
     expect(claudeChat.read(document, u('https://claude.ai/chat/abc-123')).conversationKey).toBe('claude-chat:abc-123');
     expect(claudeChat.read(document, u('https://claude.ai/new')).conversationKey).toBeUndefined();
     expect(claudeCode.read(document, u('https://claude.ai/code/s_1')).conversationKey).toBe('claude-code:s_1');
+    const code = (path: string): string | undefined => claudeCode.read(document, u(`https://claude.ai/code${path}`)).conversationKey;
+    expect(code('/project/chan_1')).toBe('claude-code-project:chan_1');
+    expect(code('/project/chan_2')).toBe('claude-code-project:chan_2');
+    expect(code('/project/chan_1?thread=cse_9')).toBe('claude-code-project:chan_1');
+    expect(code('/projector')).toBe('claude-code:projector');
+    for (const path of ['', '/', '/project', '/project/', '/projects', '/projects/browse', '/sessions', '/routines', '/routines/x']) expect(code(path)).toBeUndefined();
     expect(cursorAgents.read(document, u('https://cursor.com/agents/bc-42')).conversationKey).toBe('cursor-agent:bc-42');
     const project = (path: string): string | undefined => cursorProjects.read(document, u(`https://cursor.com${path}`)).conversationKey;
     expect(project('/projects/p1')).toBe('cursor-project:p1');
@@ -57,6 +63,20 @@ describe('name of a Claude Code session', () => {
     ['an empty heading', heading(' ') + row(' '), undefined],
     ['the name of an inner chat', '<header><button data-action="name">Inner chat</button></header>', undefined],
   ])('%s', (_, html, expected) => expect(label(html)).toEqual(expected));
+  it.each([
+    ['title and both rows agree', 'Shop - Claude Code', row('Shop', '/code/project/p1') + row('Shop', '/code/project/p1'), { text: 'Shop', confirmed: true }],
+    ['a name with a dash', 'Shop - new - Claude Code', row('Shop - new', '/code/project/p1'), { text: 'Shop - new', confirmed: true }],
+    ['a name that is cut', `${'x'.repeat(100)} - Claude Code`, row('x'.repeat(100), '/code/project/p1'), { text: `${'x'.repeat(79)}…`, confirmed: true }],
+    ['no row', 'Shop - Claude Code', '', { text: 'Shop', confirmed: false }],
+    ['the title is still that of the last project', 'Old - Claude Code', row('Shop', '/code/project/p1'), undefined],
+    ['the row is already at the next project', 'Shop - Claude Code', row('Other', '/code/project/p2'), undefined],
+    ['the title names nothing', 'Claude Code', row('Shop', '/code/project/p1'), undefined],
+    ['the heading of a session is not used', 'Claude Code', heading('Shop') + row('Shop', '/code/project/p1'), undefined],
+  ])('project: %s', (_, title, html, expected) => {
+    set(html);
+    document.title = title;
+    expect(claudeCode.label?.(document, u('https://claude.ai/code/project/p1?thread=t1'))).toEqual(expected);
+  });
   it('the other services have none: their title is used', () => {
     expect([claudeChat, cursorAgents, cursorProjects, chatGpt].map((a) => a.label)).toEqual([undefined, undefined, undefined, undefined]);
   });
@@ -123,6 +143,27 @@ describe('adapter state reads (artificial fixtures)', () => {
     expect(read(fx.codeWeb(true, false) + card)).toBe('WAITING');
     expect(read(fx.codeWeb(false, false) + card)).toBe('WAITING');
     expect(read(fx.codeWeb(true, false))).toBe('WORKING');
+  });
+  it('Claude Code projects: an empty place for a prompt is none, an open question is one', () => {
+    const read = (html: string, path = 'project/p1'): string => {
+      set(html);
+      return claudeCode.read(document, u(`https://claude.ai/code/${path}`)).state;
+    };
+    const { emptyCard, question, answered } = fx.codeProject;
+    expect(read(fx.codeWeb(false, false) + emptyCard)).toBe('IDLE');
+    expect(read(fx.codeWeb(true, false) + emptyCard)).toBe('WORKING');
+    expect(read(fx.codeWeb(false, false) + emptyCard + question)).toBe('WAITING');
+    expect(read(fx.codeWeb(false, false) + emptyCard + answered)).toBe('IDLE');
+    expect(read(fx.codeWeb(true, false) + answered + question)).toBe('WAITING');
+    for (const card of Object.values(fx.codeCards)) expect(read(fx.codeWeb(false, false) + emptyCard + card)).toBe('WAITING');
+    // Recorded in projects only.
+    expect(read(fx.codeWeb(false, false) + question, 's_1')).toBe('IDLE');
+  });
+  it('Claude Code: a card that is not rendered is no prompt', () => {
+    set(fx.codeWeb(false, false) + fx.codeCards.permission);
+    const card = document.querySelector('[data-approval-card-root]') as HTMLElement;
+    card.checkVisibility = () => false;
+    expect(claudeCode.read(document, u('https://claude.ai/code/a')).state).toBe('IDLE');
   });
   it('Claude Code: buttons and dialogs that only look like a prompt are not one', () => {
     for (const html of [

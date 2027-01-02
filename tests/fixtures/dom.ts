@@ -17,6 +17,13 @@ export const codeCards = {
   question: '<div data-approval-card-root><div role="group" data-approval-card-root data-question-stop-on-card><form></form></div></div>',
   plan: '<div data-approval-card-root data-approval-prompt data-plan-card><button data-approval-deny>x</button></div>',
 };
+/** Claude Code projects (live recording 2027-01-02), attributes only. */
+export const codeProject = {
+  /** Always in the page, without content and not rendered. */
+  emptyCard: '<div data-approval-stack><div data-approval-card-root></div></div>',
+  question: '<div data-testid="decision-card" data-open-decision="x"><div data-deciding-card><button type="button" data-cds-option="0">x</button></div></div>',
+  answered: '<div data-testid="decision-card" data-state="x"><p>x</p></div>',
+};
 /** Cursor Web Agents: aria-busy is set even when idle (live recording 2026-12-24, Japanese UI). */
 export const cursorWeb = (label?: string): string =>
   `<main><div aria-busy="true"></div><textarea></textarea>${label === undefined ? '' : `<button aria-label="${label}">■</button>`}</main>`;

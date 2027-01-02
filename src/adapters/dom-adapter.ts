@@ -9,13 +9,20 @@
 
 import type { Label, Observation, SiteAdapter } from '../core/types.ts';
 
+/** Selectors, the same everywhere or depending on the page. */
+type PerPage = readonly string[] | ((url: URL) => readonly string[]);
+const on = (url: URL, selectors: PerPage): readonly string[] => (typeof selectors === 'function' ? selectors(url) : selectors);
+
 export interface SiteConfig {
   id: string;
   matches(url: URL): boolean;
   /** Return a stable key for the conversation, or undefined for "new/none". */
   conversationKey(url: URL): string | undefined;
-  /** Any match => WAITING, whatever else is there: a page may stay busy while it waits for the user. */
-  waitingSelectors?: readonly string[];
+  /**
+   * A match that has content and is rendered => WAITING, whatever else is there:
+   * a page may stay busy while it waits for the user, and may keep an empty place for a prompt.
+   */
+  waitingSelectors?: PerPage;
   /** Any match => WORKING (positive evidence a response/run is in progress). */
   workingSelectors: readonly string[];
   /**
@@ -24,7 +31,7 @@ export interface SiteConfig {
    */
   workingButtonLabel?: RegExp;
   /** Any match (with no WAITING or WORKING evidence) => IDLE. None => UNKNOWN. */
-  idleSelectors: readonly string[] | ((url: URL) => readonly string[]);
+  idleSelectors: PerPage;
   /** See Observation.holdMs. */
   idleHoldMs?: number;
   /** See SiteAdapter.label. */
@@ -39,10 +46,9 @@ export function createDomAdapter(config: SiteConfig): SiteAdapter {
     read(doc: Document, url: URL): Observation {
       const conversationKey = config.conversationKey(url);
       const base = conversationKey === undefined ? {} : { conversationKey };
-      if (anyMatch(doc, config.waitingSelectors ?? [])) return { ...base, state: 'WAITING', confidence: 'observed' };
+      if (on(url, config.waitingSelectors ?? []).some((s) => Array.from(doc.querySelectorAll(s)).some(hasContent))) return { ...base, state: 'WAITING', confidence: 'observed' };
       if (isWorking(doc, config)) return { ...base, state: 'WORKING', confidence: 'observed' };
-      const idle = typeof config.idleSelectors === 'function' ? config.idleSelectors(url) : config.idleSelectors;
-      if (anyMatch(doc, idle)) {
+      if (anyMatch(doc, on(url, config.idleSelectors))) {
         const hold = config.idleHoldMs === undefined ? {} : { holdMs: config.idleHoldMs };
         return { ...base, ...hold, state: 'IDLE', confidence: 'observed' };
       }
@@ -50,6 +56,10 @@ export function createDomAdapter(config: SiteConfig): SiteAdapter {
     },
   };
 }
+
+/** Style only, so it does not depend on the tab being in front. */
+export const isRendered = (e: Element): boolean => typeof e.checkVisibility !== 'function' || e.checkVisibility();
+const hasContent = (e: Element): boolean => e.childElementCount > 0 && isRendered(e);
 
 function anyMatch(doc: Document, selectors: readonly string[]): boolean {
   return selectors.some((s) => doc.querySelector(s) !== null);

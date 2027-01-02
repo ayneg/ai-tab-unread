@@ -101,6 +101,14 @@ page text, ids or full labels. `copy(aiTabUnreadReport())` copies the record;
 - [ ] A dialog or menu of the site opened while idle → no yellow.
 - [ ] Deny, or stop the run at the prompt → no yellow left.
 
+## 1f. Claude Code projects (1.4.2 and later)
+- [ ] A project in which nothing runs → no dot, also after a reload.
+- [ ] A run of the project ends in the background while another project is viewed → red; viewing that other project does not clear it, viewing this one does.
+- [ ] The project asks a question with choices in the background → yellow; answered → green, then red at the end if not viewed.
+- [ ] Open a thread and go back → no dot appears or goes because of it.
+- [ ] The list and the notification show the project's name.
+- [ ] Only a thread works → no dot (a known limit).
+
 ## 1c. Red dots that survive (1.0.4 and later)
 - [ ] Update from 1.0.3 → the consent page opens and asks again; no dots until agreed.
 - [ ] Red dot in a background tab, reload that tab from its context menu → red again.

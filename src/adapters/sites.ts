@@ -9,7 +9,8 @@
  * unread mark (fail-safe).
  */
 
-import { createDomAdapter } from './dom-adapter.ts';
+import { createDomAdapter, isRendered } from './dom-adapter.ts';
+import { nameFrom, nameOf } from '../core/thread-name.ts';
 import type { Label, SiteAdapter } from '../core/types.ts';
 
 const STOP_LABEL = /^\s*(stop|interrupt|cancel)\b/i;
@@ -22,33 +23,49 @@ const pathId = (url: URL, prefix: string): string | undefined => {
   return m?.[1];
 };
 
+/** /code/project/<id>. A thread opened in it only adds a query: the project's own page stays beside it. */
+const codeProjectId = (url: URL): string | undefined => pathId(url, '/code/project');
+/** Pages of the site, not sessions. */
+const CODE_PAGES = new Set(['project', 'projects', 'sessions', 'routines']);
+
 /**
- * Live pages 2027-01-01/02 (nine sessions): the title is always "Claude Code".
+ * Sessions, live pages 2027-01-01/02 (nine of them): the title is always "Claude Code".
  * The heading holds the name as its label. The sidebar's current row links to
  * the session and starts with the same name, on a line of its own; it stays in
  * the document when the sidebar is closed or the tab is hidden. When the user
  * moves on, the row changes first, then the address and the heading.
  * So: a row for another address, or one with another name, means no name.
+ * Projects, live pages 2027-01-02 (two of them): the title is "<name> - Claude Code"; the rows are the same.
  */
 function codeLabel(doc: Document, url: URL): Label | undefined {
-  const headings = Array.from(doc.querySelectorAll('[data-title-lead] h2[aria-label]')).filter(isShown);
-  const text = headings.length === 1 ? headings[0]?.getAttribute('aria-label')?.trim() : undefined;
+  const text = codeProjectId(url) === undefined ? sessionHeading(doc) : nameFrom(doc.title);
   if (!text) return undefined;
-  const rows = Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[data-row-main-button][aria-current="page"]'));
+  const rows = currentRows(doc);
   if (rows.length === 0) return { text, confirmed: false };
   // Only this row's first line is used; the rest of it is state and environment.
-  const nameOfRow = (row: HTMLAnchorElement): string | undefined => (row.innerText ?? row.textContent ?? '').trim().split('\n')[0]?.trim();
-  return rows.every((row) => row.pathname === url.pathname && nameOfRow(row) === text) ? { text, confirmed: true } : undefined;
+  const nameOfRow = (row: HTMLAnchorElement): string => (row.innerText ?? row.textContent ?? '').trim().split('\n')[0]?.trim() ?? '';
+  const same = (row: HTMLAnchorElement): boolean => row.pathname === url.pathname && nameOf(nameOfRow(row)) === nameOf(text);
+  return rows.every(same) ? { text, confirmed: true } : undefined;
 }
 
-const isShown = (e: Element): boolean => e.closest('[hidden], [aria-hidden="true"], [inert]') === null && (typeof e.checkVisibility !== 'function' || e.checkVisibility());
+function sessionHeading(doc: Document): string | undefined {
+  const headings = Array.from(doc.querySelectorAll('[data-title-lead] h2[aria-label]')).filter(isShown);
+  return headings.length === 1 ? headings[0]?.getAttribute('aria-label')?.trim() : undefined;
+}
+
+/** The sidebar shows a project that is pinned twice. */
+const currentRows = (doc: Document): HTMLAnchorElement[] => Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[data-row-main-button][aria-current="page"]'));
+
+const isShown = (e: Element): boolean => e.closest('[hidden], [aria-hidden="true"], [inert]') === null && isRendered(e);
 
 export const claudeCode = createDomAdapter({
   id: 'claude-code-web',
   matches: (u) => u.hostname === 'claude.ai' && (u.pathname === '/code' || u.pathname.startsWith('/code/')),
   conversationKey: (u) => {
+    const project = codeProjectId(u);
+    if (project) return `claude-code-project:${project}`;
     const id = pathId(u, '/code');
-    return id ? `claude-code:${id}` : undefined;
+    return id && !CODE_PAGES.has(id) ? `claude-code:${id}` : undefined;
   },
   // Live recording 2026-12-24: aria-busy="true" spans the whole run, while
   // data-is-streaming comes and goes within it. A stop-like button is enabled
@@ -57,8 +74,11 @@ export const claudeCode = createDomAdapter({
   // while a permission prompt, a question with choices or a plan waits for the
   // user, also in a hidden tab, and does not depend on the language. aria-busy
   // stays "true" meanwhile. Other kinds of waiting are not recorded.
+  // Live recording 2027-01-02, projects: an empty place for this card is always
+  // there. A question is another card: it has this attribute until it is
+  // answered, and the page is no longer busy while it waits.
   label: codeLabel,
-  waitingSelectors: ['[data-approval-card-root]'],
+  waitingSelectors: (u) => ['[data-approval-card-root]', ...(codeProjectId(u) ? ['[data-open-decision]'] : [])],
   workingSelectors: ['[aria-busy="true"]', '[data-is-streaming="true"]'],
   idleSelectors: ['[contenteditable="true"]', 'textarea'],
 });

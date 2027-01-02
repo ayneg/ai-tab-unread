@@ -1,6 +1,6 @@
 # Chrome Web Store: listing draft
 
-For 1.4.1 (a draft; 1.3.0 is what was submitted). Checked against these official pages on 2026-12-31; the form itself
+For 1.4.2 (a draft; 1.3.0 is what was submitted). Checked against these official pages on 2026-12-31; the form itself
 is visible only with a developer account, so compare again before submitting:
 [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy),
 [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies),

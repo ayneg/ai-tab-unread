@@ -3,7 +3,7 @@
 // interception, so no request reaches claude.ai or cursor.com and no account is
 // used. This verifies the extension plumbing, NOT the live-site selectors.
 //
-//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects waiting persistence unread-list notifications notification-timing chatgpt]
+//   npm run build && npm run e2e:local [-- consent claude-chat claude-code cursor-agents cursor-projects waiting code-projects persistence unread-list notifications notification-timing chatgpt]
 //   npm run build:dev && npm run e2e:dev [-- ... render]
 //   CHROME_PATH=/path/to/chrome  browser binary (required unless a default exists)
 //   HEADFUL=1                    show the window
@@ -61,6 +61,18 @@ function ask(on) {
   pill.innerHTML = on ? '<div role="group" data-approval-card-root><button>Deny</button><button>Allow once</button></div>' : '';
 }
 function endCode() { pill.innerHTML = ''; busy.setAttribute('aria-busy', 'false'); }
+// Projects as recorded live on 2027-01-02: the title names them, no heading does;
+// an empty, unrendered place for a prompt is always there; a question is another
+// card, and the page is not busy while it is open.
+function project(name) { document.title = name + ' - Claude Code'; named(null, name); }
+if (code && location.pathname.startsWith('/code/project/')) {
+  project('Project ' + location.pathname.split('/')[3]);
+  document.querySelector('main').insertAdjacentHTML('beforeend', '<div style="display:none"><div data-approval-card-root></div></div>');
+}
+function decide(open) {
+  busy.setAttribute('aria-busy', String(!open));
+  pill.innerHTML = open ? '<div data-testid="decision-card" data-open-decision="x"><button>A</button></div>' : '<div data-testid="decision-card" data-state="x"></div>';
+}
 // Cursor Web Agents as recorded live on 2026-12-24 (Japanese UI): something is
 // aria-busy even when idle; a short stop button exists only during a run.
 const cursor = location.hostname === 'cursor.com';
@@ -125,7 +137,7 @@ const SERVICES = {
 };
 const PROJECT = 'https://cursor.com/projects/fixture';
 // `render` needs the dev hook.
-const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', 'waiting', 'persistence', 'unread-list', 'notifications', 'notification-timing', 'chatgpt', ...(dev ? ['render'] : [])];
+const all = ['consent', ...Object.keys(SERVICES), 'cursor-projects', 'waiting', 'code-projects', 'persistence', 'unread-list', 'notifications', 'notification-timing', 'chatgpt', ...(dev ? ['render'] : [])];
 const only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const selected = all.filter((name) => only.length === 0 || only.includes(name));
 if (selected.length === 0) throw new Error(`Unknown part; use: ${all.join(', ')}`);
@@ -432,6 +444,54 @@ async function waiting() {
   await sleep(1500);
   check('waiting: ordinary buttons and dialogs -> no dot', (await other.shown()) === 'none');
   for (const t of [tab, same, other, front]) await t.close();
+}
+
+/** Claude Code's projects: each is a conversation of its own, its threads are not. */
+async function codeProjects() {
+  const at = (path) => `https://claude.ai/code/project/${path}`;
+  const is = (tab, name, ms = 5000) => until(async () => (await tab.shown()) === name, ms);
+  const front = await openTab();
+  const page = await consentPage(id);
+  const rows = () => page.js(`JSON.stringify([...document.querySelectorAll('#unreadList button')].map((b) => b.innerText.split('\\n')))`);
+  const lists = async (expected) => {
+    await page.js('location.reload()');
+    await sleep(700);
+    return (await until(async () => (await rows()) === JSON.stringify(expected), 4000)) !== undefined;
+  };
+  const [a, b] = [await openTab(at('a'), false, front), await openTab(at('b'), false, front)];
+  await sleep(SETTLE_MS);
+  check('code-projects: an empty place for a prompt -> no dot', (await a.shown()) === 'none' && (await b.shown()) === 'none');
+  await b.activate();
+  await until(b.observed, 3000);
+  await a.js('run(1500)');
+  check('code-projects: end in the background while another project is viewed -> red', (await is(a, 'unread')) !== undefined);
+  await front.activate();
+  await b.activate();
+  await until(b.observed, 3000);
+  await sleep(1500);
+  check('code-projects: viewing another project -> still red', (await a.shown()) === 'unread' && (await b.shown()) === 'none');
+  await front.activate();
+  check('code-projects: listed by the project\'s name', await lists([['Project a', 'Claude']]), await rows());
+  await a.js(`history.pushState(null, '', '/code/project/a?thread=t1'); void out.appendChild(document.createElement('i'))`);
+  await sleep(1500);
+  check('code-projects: opening a thread -> the same conversation', (await a.shown()) === 'unread' && (await lists([['Project a', 'Claude']])), await rows());
+
+  await b.js('decide(false)');
+  await is(b, 'working');
+  await b.js('decide(true)');
+  check('code-projects: open question in the background -> yellow', (await is(b, 'waiting')) !== undefined);
+  await b.js('decide(false)');
+  check('code-projects: answered -> green', (await is(b, 'working')) !== undefined);
+  await b.js('endCode()');
+  check('code-projects: end in the background -> red', (await is(b, 'unread')) !== undefined);
+  await b.js(`history.pushState(null, '', '/code/project/c'); void out.appendChild(document.createElement('i'))`);
+  check('code-projects: moving to another project -> no dot', (await is(b, 'none')) !== undefined);
+  await sleep(1000);
+  await b.js(`history.pushState(null, '', '/code/projects/browse'); void (document.title = 'Claude Code'); void out.appendChild(document.createElement('i'))`);
+  await sleep(1000);
+  check('code-projects: the list of projects -> no dot, the others keep theirs', (await b.shown()) === 'none' && (await a.shown()) === 'unread' && (await page.badge()) === '2', await page.badge());
+  await page.js('unreadClear.click()');
+  for (const t of [a, b, page, front]) await t.close();
 }
 
 /** The extension's own page, operated through its buttons. */
@@ -954,6 +1014,7 @@ try {
     if (name === 'render') await rendering();
     else if (name === 'cursor-projects') await projects();
     else if (name === 'waiting') await waiting();
+    else if (name === 'code-projects') await codeProjects();
     else if (name === 'persistence') await persistence();
     else if (name === 'unread-list') await unreadList();
     else if (name === 'notifications') await notifications();
