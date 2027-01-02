@@ -65,6 +65,8 @@ describe('name of a Claude Code session', () => {
   ])('%s', (_, html, expected) => expect(label(html)).toEqual(expected));
   it.each([
     ['title and both rows agree', 'Shop - Claude Code', row('Shop', '/code/project/p1') + row('Shop', '/code/project/p1'), { text: 'Shop', confirmed: true }],
+    ['the second row is in a folded part, its icon right after the name', 'Shop - Claude Code', `<div style="display:none">${row('Shop\ue0b7', '/code/project/p1')}</div>${row('Shop', '/code/project/p1')}`, { text: 'Shop', confirmed: true }],
+    ['only the row in the folded part', 'Shop - Claude Code', `<div style="display:none">${row('Shop\ue0b7', '/code/project/p1')}</div>`, { text: 'Shop', confirmed: false }],
     ['a name with a dash', 'Shop - new - Claude Code', row('Shop - new', '/code/project/p1'), { text: 'Shop - new', confirmed: true }],
     ['a name that is cut', `${'x'.repeat(100)} - Claude Code`, row('x'.repeat(100), '/code/project/p1'), { text: `${'x'.repeat(79)}…`, confirmed: true }],
     ['no row', 'Shop - Claude Code', '', { text: 'Shop', confirmed: false }],

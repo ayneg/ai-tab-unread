@@ -11,7 +11,8 @@
 
 1.4.1 shows the names of Claude Code sessions in the list and in notifications.
 
-1.4.2, not released yet, corrects the project pages of Claude Code: a yellow dot that was always there, and projects that were taken for one conversation.
+1.4.3, not released yet, corrects the project pages of Claude Code: a yellow dot that was always there, and projects that were taken for one conversation.
+It replaces 1.4.2, which was not released: there the list did not name a project that the sidebar has twice.
 
 Nothing is in the Chrome Web Store yet.
 
@@ -50,10 +51,13 @@ Nothing is in the Chrome Web Store yet.
   yellow without end: the page always holds an empty, unrendered place for a prompt. A run that ended in the background while another project was in front gave no red dot.
   Recorded for 1.4.2: `aria-busy` spans the project's own work as in a session; a question is a card of another kind (`data-open-decision`), the page is not busy while it is open,
   and the attribute goes with the answer; the title is "<name> - Claude Code"; opening a thread only adds `?thread=` to the address.
+- 1.4.2 (`8d977f3`) in the same two projects on the same day, dots read by a script: none while nothing ran; a run in the background gave green, its question yellow, which stayed
+  when the tab was viewed and left; green after the answer; red at the end, not cleared by viewing the other project, gone when viewed. The list showed "Claude" in place of the
+  project's name: the sidebar has a pinned project twice, and in the row without a layout an icon's character follows the name. 1.4.3 leaves that row out.
 
 ## Not verified yet
 - 1.4.1 on the live site: the name in a notification, going straight from one session to another, a rename, a session without a name yet.
-- 1.4.2 on the live site.
+- 1.4.3 on the live site.
 - Project pages of Claude Code: a permission and a plan there, and how long the work of the project itself may pause in between. Threads that work on their own are not shown (see below).
 - The form of the page titles was not recorded, so the names are checked only for the conversations of that one live check. Notifications per service, a withdrawal
   and a restart of Chrome since 1.3.0 on the live pages of Cursor and ChatGPT.

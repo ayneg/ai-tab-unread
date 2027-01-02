@@ -64,7 +64,12 @@ function endCode() { pill.innerHTML = ''; busy.setAttribute('aria-busy', 'false'
 // Projects as recorded live on 2027-01-02: the title names them, no heading does;
 // an empty, unrendered place for a prompt is always there; a question is another
 // card, and the page is not busy while it is open.
-function project(name) { document.title = name + ' - Claude Code'; named(null, name); }
+// The sidebar has the project a second time in a folded part, where the character
+// of an icon follows the name on the same line.
+function project(name) {
+  document.title = name + ' - Claude Code'; named(null, name);
+  document.querySelector('nav').insertAdjacentHTML('afterbegin', '<div style="display:none"><a data-row-main-button aria-current="page" href="' + location.pathname + '"><div>' + name + '</div><div>\\ue0b7</div></a></div>');
+}
 if (code && location.pathname.startsWith('/code/project/')) {
   project('Project ' + location.pathname.split('/')[3]);
   document.querySelector('main').insertAdjacentHTML('beforeend', '<div style="display:none"><div data-approval-card-root></div></div>');

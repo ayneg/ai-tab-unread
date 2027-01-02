@@ -53,8 +53,11 @@ function sessionHeading(doc: Document): string | undefined {
   return headings.length === 1 ? headings[0]?.getAttribute('aria-label')?.trim() : undefined;
 }
 
-/** The sidebar shows a project that is pinned twice. */
-const currentRows = (doc: Document): HTMLAnchorElement[] => Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[data-row-main-button][aria-current="page"]'));
+/**
+ * The sidebar has a pinned project twice. One of the rows can be in a folded part
+ * (seen live 2027-01-02): without a layout its icon's character sticks to the name.
+ */
+const currentRows = (doc: Document): HTMLAnchorElement[] => Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[data-row-main-button][aria-current="page"]')).filter(isRendered);
 
 const isShown = (e: Element): boolean => e.closest('[hidden], [aria-hidden="true"], [inert]') === null && isRendered(e);
 

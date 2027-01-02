@@ -101,7 +101,7 @@ page text, ids or full labels. `copy(aiTabUnreadReport())` copies the record;
 - [ ] A dialog or menu of the site opened while idle → no yellow.
 - [ ] Deny, or stop the run at the prompt → no yellow left.
 
-## 1f. Claude Code projects (1.4.2 and later)
+## 1f. Claude Code projects (1.4.3 and later)
 - [ ] A project in which nothing runs → no dot, also after a reload.
 - [ ] A run of the project ends in the background while another project is viewed → red; viewing that other project does not clear it, viewing this one does.
 - [ ] The project asks a question with choices in the background → yellow; answered → green, then red at the end if not viewed.
