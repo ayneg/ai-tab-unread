@@ -36,6 +36,32 @@ describe('adapter routing', () => {
   });
 });
 
+describe('name of a Claude Code session', () => {
+  const heading = (name: string, attributes = ''): string => `<div data-title-lead ${attributes}><h2 aria-label="${name}">${name}</h2></div>`;
+  const row = (name: string, path = '/code/s_1', current = 'aria-current="page"'): string => `<a data-row-main-button ${current} href="https://claude.ai${path}"><div>${name}</div><div>Running</div></a>`;
+  const label = (html: string): unknown => {
+    set(html);
+    return claudeCode.label?.(document, u('https://claude.ai/code/s_1'));
+  };
+  it.each([
+    ['heading and row agree', heading('Fix login') + row('Fix login') + row('Other', '/code/s_2', ''), { text: 'Fix login', confirmed: true }],
+    ['no row', heading('Fix login'), { text: 'Fix login', confirmed: false }],
+    ['the row has another name', heading('Fix login') + row('Other'), undefined],
+    ['the row is already at the next session', heading('Fix login') + row('Other', '/code/s_2'), undefined],
+    ['the same name, but another session', heading('Fix login') + row('Fix login', '/code/s_2'), undefined],
+    ['two current rows that differ', heading('Fix login') + row('Fix login') + row('Other', '/code/s_2'), undefined],
+    ['two headings', heading('Fix login') + heading('Other') + row('Fix login'), undefined],
+    ['a hidden heading is ignored', heading('Old', 'hidden') + heading('Fix login') + row('Fix login'), { text: 'Fix login', confirmed: true }],
+    ['only a hidden heading', heading('Fix login', 'aria-hidden="true"') + row('Fix login'), undefined],
+    ['a row only', row('Fix login'), undefined],
+    ['an empty heading', heading(' ') + row(' '), undefined],
+    ['the name of an inner chat', '<header><button data-action="name">Inner chat</button></header>', undefined],
+  ])('%s', (_, html, expected) => expect(label(html)).toEqual(expected));
+  it('the other services have none: their title is used', () => {
+    expect([claudeChat, cursorAgents, cursorProjects, chatGpt].map((a) => a.label)).toEqual([undefined, undefined, undefined, undefined]);
+  });
+});
+
 describe('ChatGPT', () => {
   const read = (path: string, ...states: string[]): string => {
     // The sidebar is always busy.

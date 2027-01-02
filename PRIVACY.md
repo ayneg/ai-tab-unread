@@ -1,6 +1,6 @@
 # Privacy policy / プライバシーポリシー
 
-Last updated / 最終更新: 2026-12-31
+Last updated / 最終更新: 2027-01-02
 
 **English** | [日本語](#日本語)
 
@@ -56,7 +56,9 @@ below. It runs only inside tabs on `https://claude.ai/*`,
   the site and to tell conversations apart; of it, only the code above is stored.
 - **Names of conversations.** The page's title is read in memory to show the name in notifications
   and in the list on the extension's page. For that list, the page asks the open tabs
-  which conversation they show. Names are not stored or sent by the extension.
+  which conversation they show. In Claude Code on the web the title does not hold the name, so since 1.4.1 the session's
+  heading is read instead, and compared with the first line of the current entry in the sidebar. Other entries are not read.
+  Names are not stored or sent by the extension.
 - **What it does not read.** Conversation text, account details, cookies or
   tokens.
 - **What it changes.** Only the page's tab icon, which is restored when the dot
@@ -114,6 +116,7 @@ account details.
   保持、複製、送信はしません。ページのアドレスは、サイトに合う目印を選び、会話を区別するために、
   メモリ上で使います。保存するのは上記の符号だけです。
 - **会話の名前。** 通知と、拡張機能の画面にある未読の一覧に名前を表示するため、ページのタイトルをメモリ上で読みます。
+  Claude Code の Web 版ではタイトルに名前がないため、1.4.1 以降は代わりにセッションの見出しを読み、サイドバーの選択中の項目の1行目と照合します。ほかの項目は読みません。
   一覧を表示するときは、開いているタブに、どの会話を表示しているかを問い合わせます。名前は保存も送信もしません。
 - **読み取らないもの。** 会話の本文、アカウント情報、Cookie、トークン。
 - **変更するもの。** ページのタブアイコンだけです。点が消えるときに元へ戻します。

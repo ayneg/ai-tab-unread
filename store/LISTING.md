@@ -1,6 +1,6 @@
 # Chrome Web Store: listing draft
 
-For 1.4.0 (a draft; 1.3.0 is what was submitted). Checked against these official pages on 2026-12-31; the form itself
+For 1.4.1 (a draft; 1.3.0 is what was submitted). Checked against these official pages on 2026-12-31; the form itself
 is visible only with a developer account, so compare again before submitting:
 [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy),
 [program policies](https://developer.chrome.com/docs/webstore/program-policies/policies),
@@ -54,7 +54,7 @@ were taken with the released 1.3.0 package.
 > toolbar icon.
 >
 > What it examines on these pages: button labels, page attributes,
-> the page address, the page title and the tab icon, only to show the dot, the list
+> the page address, the page title, in Claude Code the session's heading and its sidebar entry, and the tab icon, only to show the dot, the list
 > and the notification. A button label can contain a conversation title. It does not read the
 > text of your conversations. Nothing is sent. Stored in your browser only:
 > your choices and, for each conversation with a red dot, a code made from its
@@ -91,7 +91,7 @@ were taken with the released 1.3.0 package.
 > インストール後に、調べる情報を説明する画面が開きます。同意するまで何も調べません。同意はツールバーの
 > アイコンからいつでも取り消せます。
 >
-> これらのページで調べるのは、ボタンのラベル、ページの属性、ページのアドレスとタイトル、タブのアイコンです。
+> これらのページで調べるのは、ボタンのラベル、ページの属性、ページのアドレスとタイトル、Claude Code ではセッションの見出しとサイドバーの選択中の項目、タブのアイコンです。
 > 点、一覧、通知を表示するためだけに使います。ボタンのラベルには会話のタイトルが含まれることが
 > ありますが、会話の本文は読み取りません。データは送信しません。ブラウザの中にだけ、同意の選択と、
 > 赤い点が付いた会話ごとの符号（アドレスから作る、元に戻せないハッシュ）と時刻を保存し、再起動の後に
@@ -126,7 +126,7 @@ were taken with the released 1.3.0 package.
 **`notifications` justification** (optional permission)
 > Requested only when the user turns notifications on on the extension's page.
 > Shows a notification when a run has ended in a tab the user is not looking at.
-> It contains the conversation's name from the page title (can be turned off), the
+> It contains the conversation's name from the page (can be turned off), the
 > service name and a fixed sentence.
 
 **`scripting` justification** (optional permission)
@@ -143,7 +143,7 @@ definition in the form, then:
 
 | Category | Answer | Reason |
 | --- | --- | --- |
-| Website content | Yes | button labels, page attributes and the page title are examined in memory; the title is shown to the user as the conversation's name |
+| Website content | Yes | button labels, page attributes, the page title and, in Claude Code, the session's heading and sidebar entry are examined in memory; the title or heading is shown to the user as the conversation's name |
 | Web history | Yes, unless the form's own definition excludes the current address | the FAQ counts the addresses a browser visits as browsing activity; the address of the open page is used in memory; for unread conversations a hash of the id and a time are stored on the device |
 | All others | No | not examined |
 

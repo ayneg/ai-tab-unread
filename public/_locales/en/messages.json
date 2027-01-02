@@ -99,7 +99,7 @@
     "message": "What is examined and stored"
   },
   "consentTitleUse": {
-    "message": "The page's title, to show the conversation's name in the list of unread conversations and, if you turn them on, in notifications."
+    "message": "The page's title and, in Claude Code, the session's heading and its entry in the sidebar, to show the conversation's name in the list of unread conversations and, if you turn them on, in notifications."
   },
   "notificationNamed": {
     "message": "$1: the run has ended."

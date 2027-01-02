@@ -151,6 +151,7 @@ page text, ids or full labels. `copy(aiTabUnreadReport())` copies the record;
 - [ ] Close an unread tab → counted apart. "Mark these as read" → number goes down, listed ones stay.
 - [ ] Notification → name as title, service and fixed sentence below. Rename the conversation → new name next time.
 - [ ] Switch to another conversation in the same tab, let it finish in the background → never the old name.
+- [ ] Claude Code: the session's name in the list and the notification, with the sidebar open and closed; switch sessions, rename one (1.4.1 and later).
 - [ ] Turn names off → service only. Set one service to "Leave it to the service's own" or "No notification" → none for it, the others as before, dots stay. Restart Chrome → settings kept.
 
 ## 2. Robustness

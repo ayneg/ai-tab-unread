@@ -10,7 +10,7 @@
  */
 
 import { createDomAdapter } from './dom-adapter.ts';
-import type { SiteAdapter } from '../core/types.ts';
+import type { Label, SiteAdapter } from '../core/types.ts';
 
 const STOP_LABEL = /^\s*(stop|interrupt|cancel)\b/i;
 
@@ -21,6 +21,27 @@ const pathId = (url: URL, prefix: string): string | undefined => {
   const m = new RegExp(`^${prefix}/([A-Za-z0-9_-]+)`).exec(url.pathname);
   return m?.[1];
 };
+
+/**
+ * Live pages 2027-01-01/02 (nine sessions): the title is always "Claude Code".
+ * The heading holds the name as its label. The sidebar's current row links to
+ * the session and starts with the same name, on a line of its own; it stays in
+ * the document when the sidebar is closed or the tab is hidden. When the user
+ * moves on, the row changes first, then the address and the heading.
+ * So: a row for another address, or one with another name, means no name.
+ */
+function codeLabel(doc: Document, url: URL): Label | undefined {
+  const headings = Array.from(doc.querySelectorAll('[data-title-lead] h2[aria-label]')).filter(isShown);
+  const text = headings.length === 1 ? headings[0]?.getAttribute('aria-label')?.trim() : undefined;
+  if (!text) return undefined;
+  const rows = Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[data-row-main-button][aria-current="page"]'));
+  if (rows.length === 0) return { text, confirmed: false };
+  // Only this row's first line is used; the rest of it is state and environment.
+  const nameOfRow = (row: HTMLAnchorElement): string | undefined => (row.innerText ?? row.textContent ?? '').trim().split('\n')[0]?.trim();
+  return rows.every((row) => row.pathname === url.pathname && nameOfRow(row) === text) ? { text, confirmed: true } : undefined;
+}
+
+const isShown = (e: Element): boolean => e.closest('[hidden], [aria-hidden="true"], [inert]') === null && (typeof e.checkVisibility !== 'function' || e.checkVisibility());
 
 export const claudeCode = createDomAdapter({
   id: 'claude-code-web',
@@ -36,6 +57,7 @@ export const claudeCode = createDomAdapter({
   // while a permission prompt, a question with choices or a plan waits for the
   // user, also in a hidden tab, and does not depend on the language. aria-busy
   // stays "true" meanwhile. Other kinds of waiting are not recorded.
+  label: codeLabel,
   waitingSelectors: ['[data-approval-card-root]'],
   workingSelectors: ['[aria-busy="true"]', '[data-is-streaming="true"]'],
   idleSelectors: ['[contenteditable="true"]', 'textarea'],

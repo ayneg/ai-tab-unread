@@ -9,7 +9,7 @@ import { adapterFor } from '../adapters/sites.ts';
 import { chromeConsentStore, runWithConsent } from '../consent/consent.ts';
 import { TabController } from '../core/controller.ts';
 import { FaviconController, createCanvasBadgeRenderer } from '../core/favicon.ts';
-import { ThreadName } from '../core/thread-name.ts';
+import { ThreadName, type NameSource } from '../core/thread-name.ts';
 import type { SiteAdapter } from '../core/types.ts';
 import { installDevDiagnostics } from '../dev/diagnostics.ts';
 import { isDescribe, isIsOpen, type Described } from '../notify/messages.ts';
@@ -41,11 +41,15 @@ function start(): () => void {
   };
   const service = serviceOf(location.hostname);
   const names = new ThreadName();
+  const source = (url: URL): NameSource => {
+    const adapter = adapterFor(url);
+    return adapter?.label ? { label: adapter.label(document, url) } : { title: document.title };
+  };
   /** Undefined if the page has moved on to another conversation and that has not been noticed yet. */
   const currentName = (): string | undefined => {
     const url = new URL(location.href);
     const key = adapterFor(url)?.read(document, url).conversationKey;
-    return key === controller.snapshot.conversationKey ? names.get(key, document.title) : undefined;
+    return key === controller.snapshot.conversationKey ? names.get(key, source(url)) : undefined;
   };
   const favicon = new FaviconController(document, createCanvasBadgeRenderer(document));
   const unread = new UnreadSync(chromeUnreadStore, (value) => controller.mark(value));
@@ -58,7 +62,7 @@ function start(): () => void {
     adapter: router,
     favicon,
     onState: (state) => {
-      names.update(state.conversationKey, document.title);
+      names.update(state.conversationKey, source(new URL(location.href)));
       unread.update(state);
       reporter.update(state);
     },

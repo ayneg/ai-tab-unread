@@ -35,6 +35,14 @@ const PAGE = `<!DOCTYPE html><title>fixture</title><!--ICONS-->
 // there, aria-busy spans the whole run, data-is-streaming comes and goes.
 const code = location.pathname.startsWith('/code');
 if (code) document.querySelector('main').insertAdjacentHTML('beforeend', '<button aria-label="Stop">x</button><p id="busy" aria-busy="false"></p>');
+// As seen live on 2027-01-01/02: the title never names the session; a heading and
+// the sidebar's current row do. row null = no row at all.
+function named(heading, row = heading, path = location.pathname) {
+  document.querySelector('[data-title-lead]').innerHTML = heading === null ? '' : '<h2 aria-label="' + heading + '">' + heading + '</h2>';
+  document.querySelector('nav').innerHTML = '<a data-row-main-button href="/code/other"><div>another session</div></a>' +
+    (row === null ? '' : '<a data-row-main-button aria-current="page" href="' + path + '"><div>' + row + '</div><div>Running</div></a>');
+}
+if (code) { document.title = 'Claude Code'; document.querySelector('main').insertAdjacentHTML('beforebegin', '<nav></nav><header data-title-lead></header>'); named('fixture'); }
 function runCode(ms) {
   busy.setAttribute('aria-busy', 'true');
   let n = 0;
@@ -440,7 +448,7 @@ async function consentPage(id) {
     /** Withdraws and leaves the page in the same moment, like a popup that closes. */
     withdrawAndLeave: () => tab.js(`document.getElementById('withdraw').click(); location.href = 'about:blank'`),
     /** Withdraws and agrees again as fast as Chrome can. */
-    flip: () => tab.js(`Promise.all([chrome.storage.local.set({ consent: false }), chrome.storage.local.set({ consent: 3 })]).then(() => undefined)`),
+    flip: () => tab.js(`Promise.all([chrome.storage.local.set({ consent: false }), chrome.storage.local.set({ consent: 4 })]).then(() => undefined)`),
     badge: () => tab.js('chrome.action.getBadgeText({})'),
     stored: () => tab.js('chrome.storage.local.get().then(JSON.stringify)'),
     entries: async () => Object.entries(JSON.parse(await tab.js('chrome.storage.local.get().then(JSON.stringify)'))).filter(([k]) => k !== 'consent'),
@@ -481,7 +489,7 @@ async function consent(id) {
   await page.choose('agree');
   await sleep(SETTLE_MS);
   await tab.js('void run(6000)');
-  check('consent: agreed -> works in the open tab', (await becomes('working', 3000)) !== undefined && (await page.stored()) === '{"consent":3}');
+  check('consent: agreed -> works in the open tab', (await becomes('working', 3000)) !== undefined && (await page.stored()) === '{"consent":4}');
   const color = await tab.js(`(async () => { const i = new Image(); i.src = document.querySelector('link[rel~=icon]').href; await new Promise((r) => (i.onload = r)); const c = Object.assign(document.createElement('canvas'), { width: 32, height: 32 }).getContext('2d'); c.drawImage(i, 0, 0); return [[12, 21], [29, 21], [21, 12], [21, 29]].map(([x, y]) => c.getImageData(x, y, 1, 1).data.join()).join(' '); })()`);
   check('consent: the dot is about two thirds of the icon', new Set(color.split(' ')).size === 1 && color.startsWith('48,164,108'), color);
   await page.choose('withdraw');
@@ -513,7 +521,7 @@ async function consent(id) {
   const marked = (await page.entries()).length;
   await page.flip();
   await sleep(1500);
-  check('consent: withdrawn and given again at once -> old mark deleted, on again', marked === 1 && (await page.stored()) === '{"consent":3}' && (await tab.shown()) === 'none', `${marked} ${await page.stored()}`);
+  check('consent: withdrawn and given again at once -> old mark deleted, on again', marked === 1 && (await page.stored()) === '{"consent":4}' && (await tab.shown()) === 'none', `${marked} ${await page.stored()}`);
   await page.choose('withdraw');
 
   await page.choose('agree');
@@ -612,7 +620,7 @@ async function unreadList() {
   const [a, b] = [await openTab('https://claude.ai/code/a', false, front), await openTab('https://cursor.com/agents/b', false, front)];
   const [w] = [await openTab('https://claude.ai/code/w', true)]; // another window
   await front.activate();
-  await a.js(`void (document.title = 'release-notes | Claude Code')`);
+  await a.js(`named('release-notes')`);
   await b.js(`void (document.title = 'Cursor Agents')`);
   await sleep(SETTLE_MS);
   await a.js('run(1500)');
@@ -633,12 +641,24 @@ async function unreadList() {
   check('unread-list: click -> goes to that tab, red dot and number gone', (await visible(b)) !== undefined && (await until(async () => (await b.shown()) === 'none', 3000)) !== undefined && (await badge('')) !== undefined);
   await front.activate();
 
-  // The title of the conversation before must not name the next one.
+  // The name of the conversation before must not name the next one: the row is still the old one's.
   await sleep(SETTLE_MS);
   await a.js('run(1500)');
   await red(a);
-  check('unread-list: title left over from another conversation -> not used', (await lists([['Claude']])) !== undefined, await rows());
-  await w.js(`void (document.title = 'other window')`);
+  check('unread-list: name left over from another conversation -> not used', (await lists([['Claude']])) !== undefined, await rows());
+  const listed = async (names, expected) => {
+    await a.js(`named(${names})`);
+    await page.js('location.reload()');
+    await sleep(700);
+    return (await lists([expected])) !== undefined;
+  };
+  check('unread-list: sidebar row already at the next session -> no name', await listed(`'next', 'third', '/code/third'`, ['Claude']), await rows());
+  check('unread-list: heading and row disagree -> no name', await listed(`'next', 'release-notes'`, ['Claude']), await rows());
+  check('unread-list: heading and row agree -> the new name', await listed(`'next'`, ['next', 'Claude']), await rows());
+  check('unread-list: renamed -> the name it has now', await listed(`'renamed'`, ['renamed', 'Claude']), await rows());
+  check('unread-list: no current row in the sidebar -> the heading', await listed(`'renamed', null`, ['renamed', 'Claude']), await rows());
+  check('unread-list: no heading -> no name', await listed(`null, 'renamed'`, ['Claude']), await rows());
+  await w.js(`named('other window')`);
   await sleep(SETTLE_MS);
   await w.js('run(1500)');
   const marked = (await w.observed()) ? undefined : await red(w);

@@ -9,6 +9,8 @@
 
 1.4.0 adds a yellow dot while Claude Code on the web waits for the user.
 
+1.4.1 is a candidate, not released: names of Claude Code sessions in the list and in notifications.
+
 Nothing is in the Chrome Web Store yet.
 
 ## Verified
@@ -35,7 +37,12 @@ Nothing is in the Chrome Web Store yet.
   Withdrawing the consent removed the dot.
 - 1.3.0 in Chrome 159 with a window, on artificial pages: consent, the three services, number, list, notifications, a restart and a withdrawal, also with another window in front.
 
+- Names in Claude Code on the web: an independent look at eight live sessions (2027-01-01) found the title to be always "Claude Code", so 1.3.0 and 1.4.0 show only the service
+  there, whatever the overall answer about 1.3.0 above says. In all eight the heading's label and the first line of the sidebar's current row held the same name. Recorded in one
+  more session (2027-01-02, English UI): both stay when the sidebar is closed or the tab hidden; going to the start page, the row changes first, then address and heading.
+
 ## Not verified yet
+- 1.4.1 on the live site: going straight from one session to another, a rename, a session without a name yet.
 - The form of the page titles was not recorded, so the names are checked only for the conversations of that one live check. Notifications per service, a withdrawal
   and a restart of Chrome since 1.3.0 on the live pages of Cursor and ChatGPT.
 - What 1.2.2 to 1.2.6 changed, by hand: what happens around a withdrawal and how notifications tell two runs apart.
@@ -63,8 +70,9 @@ Nothing is in the Chrome Web Store yet.
   must use it, not the red dot.
 - **Asked again after 1.0.3.** The older consent text said that nothing but the choice is stored, so that agreement does not cover 1.0.4.
 - **No name is better than a wrong one.** A name comes from the page's title, without the site's own name. A title that has not changed since another conversation was open is not used.
+  In Claude Code the heading counts, and only if no row of the sidebar contradicts it: one for another address, or with another name, means no name.
 - **The list asks the open tabs.** Entries hold neither address nor name, and the `tabs` permission is not wanted. So an unread conversation without an open tab can only be counted.
-- **Asked again for 1.3.0**, because the page's title was not covered before.
+- **Asked again for 1.3.0**, because the page's title was not covered before, and for 1.4.1, because the heading and the sidebar entry were not.
 - **"Leave it to the service" and "no notification" do the same** in this extension; they differ in what the user means. Service notifications cannot be seen or changed from here.
 - **Notifications: the optional permission is the switch.** The settings per service apply only while it is on. The tab reports a completion
   1 s after it, if its red dot is still there, so one that is seen at once is not announced. A conversation has one run

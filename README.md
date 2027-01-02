@@ -67,7 +67,7 @@ To check the download, compare its SHA-256 with the `.sha256` file next to it:
   not marked.
 - Optional since 1.1.0: a desktop notification when a run ends while you are not
   looking. Turn it on from the toolbar icon. Since 1.3.0 it shows the
-  conversation's name if the page's title gives one (can be turned off), and each
+  conversation's name if the page gives one (since 1.4.1 also for Claude Code on the web; can be turned off), and each
   service can be silenced on its own, for example if you use its own notifications. Clicking
   it goes to the tab. If none appear, check your system's notification settings
   for Chrome.
@@ -85,7 +85,8 @@ conversation with a red dot, are stored in this browser only; that is what the
 `storage` permission is for. The `notifications` permission is requested only if
 you turn notifications on, and access to `chatgpt.com` with the `scripting`
 permission only if you turn ChatGPT on. It only runs on the pages listed
-above, looks at interface markers such as a "Stop" button and at the page's title, and
+above, looks at interface markers such as a "Stop" button and at the conversation's name
+(the page's title; in Claude Code the heading and the sidebar's current entry), and
 does not read conversation text. Names of conversations are shown, not stored.
 Details: [PRIVACY.md](PRIVACY.md).
 
@@ -179,7 +180,7 @@ Chrome 120 以降が必要です。
   消えます。再起動の後は Chrome がタブを順に読み込むため、点が戻るまで少しかかります。Chrome が読み込まないタブには付きません。
   Chrome を閉じている間に終わった作業には、点は付きません。
 - 1.1.0 以降は、見ていない間に作業が終わったとき、デスクトップ通知も出せます（任意）。ツールバーのアイコンから
-  オンにします。1.3.0 以降は、ページのタイトルからわかる場合に会話の名前も出します（オフにできます）。サービスごとに通知を
+  オンにします。1.3.0 以降は、ページからわかる場合に会話の名前も出します（Claude Code の Web 版は 1.4.1 以降。オフにできます）。サービスごとに通知を
   止めることもできます（サービス自身の通知を使う場合など）。クリックするとそのタブへ移ります。表示されないときは、OS の通知設定で
   Chrome を確認してください。
 - 1.3.0 以降は、ツールバーのアイコンに未読の件数が出ます。押すと一覧が開き、選ぶとそのタブへ移ります。アドレスや名前は
@@ -192,7 +193,7 @@ Chrome 120 以降が必要です。
 このブラウザの中に、この選択と、
 赤い点が付いた会話ごとの符号（元に戻せないハッシュ）と時刻を保存します。`storage` 権限はそのために使います。
 `notifications` 権限は、通知をオンにしたときだけ求めます。`chatgpt.com` での動作と `scripting` 権限は、ChatGPT をオンにしたときだけ求めます。上の対象ページだけで動き、「停止」ボタンなどの
-画面上の目印と、ページのタイトルを調べます。会話の本文は読み取りません。会話の名前は表示するだけで、保存しません。
+画面上の目印と、会話の名前（ページのタイトル。Claude Code では見出しとサイドバーの選択中の項目）を調べます。会話の本文は読み取りません。会話の名前は表示するだけで、保存しません。
 詳細は [PRIVACY.md](PRIVACY.md) をご覧ください。
 
 ### ライセンス

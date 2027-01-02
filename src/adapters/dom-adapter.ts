@@ -4,10 +4,10 @@
  * after live verification without touching the core.
  *
  * Reads are bounded: a fixed number of querySelector(All) calls over
- * attribute selectors. No text content is read.
+ * attribute selectors. No text content is read, except by a site's `label`.
  */
 
-import type { Observation, SiteAdapter } from '../core/types.ts';
+import type { Label, Observation, SiteAdapter } from '../core/types.ts';
 
 export interface SiteConfig {
   id: string;
@@ -27,12 +27,15 @@ export interface SiteConfig {
   idleSelectors: readonly string[] | ((url: URL) => readonly string[]);
   /** See Observation.holdMs. */
   idleHoldMs?: number;
+  /** See SiteAdapter.label. */
+  label?(doc: Document, url: URL): Label | undefined;
 }
 
 export function createDomAdapter(config: SiteConfig): SiteAdapter {
   return {
     id: config.id,
     matches: config.matches,
+    ...(config.label ? { label: config.label } : {}),
     read(doc: Document, url: URL): Observation {
       const conversationKey = config.conversationKey(url);
       const base = conversationKey === undefined ? {} : { conversationKey };

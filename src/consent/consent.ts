@@ -5,7 +5,8 @@
  * (declined or withdrawn). Anything else, including a failed read, means "not
  * agreed". Agreements to an older text do not count, so those users are asked
  * again: `true` (1.0.2, 1.0.3) said that nothing but the choice is stored, 2
- * (before 1.3.0) did not cover the page's title.
+ * (before 1.3.0) did not cover the page's title, 3 (before 1.4.1) not the
+ * heading and the sidebar row that name a Claude Code session.
  */
 
 export interface ConsentStore {
@@ -17,7 +18,7 @@ export interface ConsentStore {
 
 const KEY = 'consent';
 /** Increase whenever the consent text covers more than before. */
-const AGREED = 3;
+const AGREED = 4;
 const asChoice = (value: unknown): boolean | undefined => (value === AGREED ? true : value === false ? false : undefined);
 
 export const chromeConsentStore: ConsentStore = {
